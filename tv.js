@@ -95,7 +95,58 @@ function decora(i, c, g) {
   if (i === 6) { add(new THREE.BoxGeometry(2, 2.4, 2), M('#c8231f'), -2.4, 2, -2.6, g); add(new THREE.BoxGeometry(5.6, 1.6, .2), M('#16181b'), 0, 4.2, -2.6, g); for (const s of [-1.8, 1.8]) add(new THREE.BoxGeometry(.25, 3.2, .25), M('#c8231f'), s, 2.4, -2.5, g); const z = add(new RoundedBoxGeometry(2.2, .7, 1, 2, .25), M('#c8231f'), 2.6, 1.3, -1.2, g); add(new RoundedBoxGeometry(1, 1, 1, 2, .3), M('#c8231f'), 2.1, 1.9, -1.2, g); return; }
   if (i === 19) { const v = M('#cfeaf2', { roughness: .05, transparent: true, opacity: .5 }); add(new THREE.BoxGeometry(2.4, 1.8, 2.4), v, 0, 1.7, -2, g); const d = add(new THREE.SphereGeometry(1.3, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), v, 0, 2.6, -2, g); d.scale.y = 1.3; for (const s of [-1, 1]) { add(new THREE.BoxGeometry(1.8, 1.2, 1.8), v, s * 2.1, 1.4, -2, g); } add(new THREE.ConeGeometry(.3, .6, 8), M('#fbfbf6'), 0, 4.6, -2, g); for (let k = 0; k < 4; k++) add(new THREE.SphereGeometry(.35, 8, 6), M(['#e8505b', '#f4c542', '#b867d9'][k % 3]), -2 + k * 1.3, 1, -.4, g); return; }
   if (i === 31) { [[-2.6, 6.5, '#9fb6c9'], [-1, 8.5, '#5e6a78'], [2.8, 7.2, '#b9c4cc']].forEach(([x, h, cor]) => predio(g, x, -2.8, 1.6, h, cor)); for (const s of [-1, 1]) add(new THREE.BoxGeometry(.25, 2.6, 1.6), M('#c8241f'), 1.2 + s * 1.5, 2.1, -.9, g); add(new THREE.BoxGeometry(3.2, 1, 1.8), M('#2d3238', { roughness: .2 }), 1.2, 2.6, -.9, g); return; }
+  if (i === 3) return ibirapuera(g);
+  if (i === 11) return hortensias(g);
+  if (i === 17) return largoOrdem(g);
   outdoor(g, nome, c[1] === 'p' ? corGr(c[2]) : c[1] === 'a' ? '#6b7280' : null);
+}
+function arvore(g, x, z, h = 1, cor = '#3f8f3a') { add(new THREE.CylinderGeometry(.08 * h, .12 * h, .7 * h, 6), M('#6b4a2c'), x, .8 + .35 * h, z, g); add(new THREE.IcosahedronGeometry(.55 * h, 1), M(cor, { flatShading: true }), x, .8 + .95 * h, z, g); }
+function telhado(g, x, z, w, d, h, cor, ry = 0) {             // telhado de duas águas (prisma)
+  const sh = new THREE.Shape(); sh.moveTo(-w / 2 - .1, 0); sh.lineTo(0, h); sh.lineTo(w / 2 + .1, 0); sh.lineTo(-w / 2 - .1, 0);
+  const geo = new THREE.ExtrudeGeometry(sh, { depth: d + .2, bevelEnabled: false }); geo.translate(0, 0, -(d + .2) / 2);
+  const m = add(geo, M(cor), x, 0, z, g); m.rotation.y = ry; return m;
+}
+// Parque do Ibirapuera: lago, Oca, Marquise e o Obelisco
+function ibirapuera(g) {
+  const lago = add(new THREE.CylinderGeometry(1.6, 1.6, .06, 28), M('#3d8fc0', { roughness: .15, metalness: .1 }), -2.2, .84, -1.8, g); lago.scale.set(1.3, 1, .75);
+  const oca = add(new THREE.SphereGeometry(1.25, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), M('#f4f2ec', { roughness: .5 }), 2.2, .8, -2.7, g); oca.scale.y = .75;
+  for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2; const j = add(new THREE.CircleGeometry(.16, 12), M('#2b3440'), 2.2 + Math.cos(a) * 1.05, 1.25, -2.7 + Math.sin(a) * 1.05, g); j.lookAt(g.localToWorld(new THREE.Vector3(2.2 + Math.cos(a) * 3, 1.25, -2.7 + Math.sin(a) * 3))); }
+  const mq = new THREE.Shape(); mq.moveTo(-3.2, 0); mq.bezierCurveTo(-1.5, .7, -.5, -.5, 1, .1); mq.bezierCurveTo(2, .5, 2.6, -.2, 3.6, .2); mq.lineTo(3.6, -.5); mq.bezierCurveTo(2.6, -.9, 2, -.2, 1, -.6); mq.bezierCurveTo(-.5, -1.2, -1.5, 0, -3.2, -.7); mq.lineTo(-3.2, 0);
+  const mg = new THREE.ExtrudeGeometry(mq, { depth: .1, bevelEnabled: false }); const marq = add(mg, M('#fbfaf6', { roughness: .4 }), .2, 1.85, -.75, g); marq.rotation.x = Math.PI / 2;
+  [[-2.6, -1.1], [-1, -1.05], [.8, -1.0], [2.4, -1.1], [3.4, -1.0]].forEach(([x, z]) => add(new THREE.CylinderGeometry(.06, .06, 1.05, 6), M('#e9e6de'), x, 1.32, z, g));
+  const ob = add(new THREE.CylinderGeometry(.12, .42, 5.2, 4), M('#efeae0', { roughness: .45 }), 4.1, 3.4, -3.9, g); ob.rotation.y = Math.PI / 4; add(new THREE.ConeGeometry(.17, .5, 4), M('#efeae0'), 4.1, 6.25, -3.9, g).rotation.y = Math.PI / 4;
+  [[-4.1, -3.9], [-3.4, -4.3], [-.4, -3.9], [.3, -4.3], [-4.3, -.8], [4.2, -1.6], [-1.1, -2.9]].forEach(([x, z], k) => arvore(g, x, z, .9 + (k % 3) * .2, ['#3f8f3a', '#4ca246', '#2f7a34'][k % 3]));
+}
+// Av. das Hortênsias, Gramado: casas enxaimel, hortênsias e postes
+function enxaimel(g, x, z, w, d, h, teto) {
+  add(new THREE.BoxGeometry(w, h, d), M('#f6efe2'), x, .8 + h / 2, z, g);
+  const v = M('#5a3a22'); const fr = z + d / 2 + .01;
+  for (let k = 0; k <= 3; k++) add(new THREE.BoxGeometry(.09, h, .05), v, x - w / 2 + k * w / 3, .8 + h / 2, fr, g);
+  add(new THREE.BoxGeometry(w, .09, .05), v, x, .8 + h / 2, fr, g); add(new THREE.BoxGeometry(w, .09, .05), v, x, .8 + h - .05, fr, g);
+  const dg = add(new THREE.BoxGeometry(.07, Math.hypot(w / 3, h / 2), .05), v, x - w / 2 + w / 6, .8 + h * .75, fr, g); dg.rotation.z = Math.atan2(w / 3, h / 2);
+  for (const s of [-1, 1]) add(new THREE.BoxGeometry(.32, .38, .04), M('#7fb2d6', { roughness: .1 }), x + s * w / 3, .8 + h * .3, fr + .01, g);
+  telhado(g, x, z, w, d, h * .85, teto).position.y = .8 + h;
+}
+function hortensias(g) {
+  add(new THREE.BoxGeometry(9.2, .04, 1.1), M('#6b6f76'), 0, .83, -1.05, g);      // avenida
+  enxaimel(g, -3, -3.3, 2.4, 1.8, 1.6, '#8a2f24'); enxaimel(g, 0, -3.5, 2, 1.6, 2.1, '#3b2e2a'); enxaimel(g, 3, -3.3, 2.4, 1.8, 1.6, '#9c4a2a');
+  const cores = ['#6d8fe0', '#b38be0', '#e48ab8', '#7aa6ee', '#c47fd6'];
+  for (let k = 0; k < 14; k++) { const x = -4.4 + k * .68; const b = add(new THREE.IcosahedronGeometry(.3, 1), M(cores[k % 5], { flatShading: true }), x, 1.07, -1.85, g); add(new THREE.SphereGeometry(.22, 8, 6), M('#3e7d3a'), x + .15, .95, -1.9, g); }
+  for (const x of [-4.2, 0, 4.2]) { add(new THREE.CylinderGeometry(.05, .06, 1.8, 6), M('#24282d', { metalness: .6 }), x, 1.7, -.4, g); add(new THREE.SphereGeometry(.17, 10, 8), M('#fff3c4', { emissive: '#ffd86b', emissiveIntensity: .5 }), x, 2.65, -.4, g); }
+  arvore(g, -4.3, -4.5, .9, '#2f6b3a'); arvore(g, 4.3, -4.5, 1.1, '#2a5f34');
+}
+// Largo da Ordem, Curitiba: Igreja da Ordem, casario colonial, chafariz e calçamento
+function largoOrdem(g) {
+  add(new THREE.BoxGeometry(9.2, .04, 3.6), M('#a59a8a', { roughness: .95 }), 0, .83, -2.4, g);           // calçamento de pedra
+  const p = M('#fbfaf5', { roughness: .6 }), azul = M('#2f5d93');
+  add(new THREE.BoxGeometry(2.6, 2.2, 2.4), p, -1.6, 1.9, -3.4, g); telhado(g, -1.6, -3.4, 2.6, 2.4, .9, '#8b4a30', Math.PI / 2).position.y = 3;
+  add(new THREE.BoxGeometry(1.1, 3.8, 1.1), p, -3.4, 2.7, -3, g); add(new THREE.ConeGeometry(.75, 1.1, 4), M('#8b4a30'), -3.4, 5.15, -3, g).rotation.y = Math.PI / 4;
+  add(new THREE.BoxGeometry(.4, .55, .05), M('#2b2f36'), -3.4, 4, -2.43, g); add(new THREE.BoxGeometry(.6, 1, .05), azul, -1.6, 1.3, -2.18, g);
+  const fr = add(new THREE.BoxGeometry(2.7, .7, .3), p, -1.6, 3.3, -2.25, g);
+  const cores = ['#e7b84a', '#d9725a', '#6fa0c8']; [[1.4, '#e7b84a'], [2.9, '#d9725a'], [4.2, '#6fa0c8']].forEach(([x, cor], k) => { const h = 1.5 + (k % 2) * .5; add(new THREE.BoxGeometry(1.35, h, 1.8), M(cor), x, .8 + h / 2, -3.6, g); telhado(g, x, -3.6, 1.35, 1.8, .5, '#7a3b26').position.y = .8 + h; for (const s of [-1, 1]) add(new THREE.BoxGeometry(.28, .5, .04), M('#fff'), x + s * .35, .8 + h * .55, -2.69, g); });
+  add(new THREE.CylinderGeometry(.75, .85, .35, 16), M('#c9c1b3'), 1.6, 1, -1.4, g); add(new THREE.CylinderGeometry(.6, .6, .05, 16), M('#4fa3d9', { roughness: .1 }), 1.6, 1.18, -1.4, g); add(new THREE.CylinderGeometry(.12, .18, .9, 8), M('#c9c1b3'), 1.6, 1.5, -1.4, g);
+  for (const x of [-4.2, -.2]) { add(new THREE.CylinderGeometry(.05, .06, 1.6, 6), M('#24282d'), x, 1.6, -1, g); add(new THREE.BoxGeometry(.22, .3, .22), M('#fff3c4', { emissive: '#ffd86b', emissiveIntensity: .4 }), x, 2.5, -1, g); }
+  arvore(g, -4.3, -1.8, .8);
 }
 
 // ---------- dono e construções em cada casa
@@ -259,4 +310,4 @@ T = Rede.TV({ msg, presenca, sala: c => {
 T.abre().catch(e => { $('txt').textContent = e.message || 'Não consegui abrir a sala.'; });
 $('menu').onclick = menu;
 (function () { let d = document; try { if (window.top !== window && window.top.document) d = window.top.document; } catch (e) { } const r = d.documentElement, b = $('cheia'), pede = r.requestFullscreen || r.webkitRequestFullscreen; if (!pede) return; b.hidden = false; b.onclick = () => { if (d.fullscreenElement || d.webkitFullscreenElement) (d.exitFullscreen || d.webkitExitFullscreen).call(d); else pede.call(r); }; })();
-window.__bj = { E: () => E, acao, R };
+window.__bj = { E: () => E, acao, R, olha: olhaCasa, perto(i) { const b = pos(i), o = new THREE.Vector3(0, 0, 1).applyAxisAngle(new THREE.Vector3(0, 1, 0), giro(i)); segue = { alvo: b.clone().add(o.clone().multiplyScalar(-2)).setY(1.5), olho: b.clone().add(new THREE.Vector3(o.x * 11 + o.z * 4, 8, o.z * 11 - o.x * 4)) }; olhoV.copy(segue.olho); alvoV.copy(segue.alvo); } };
