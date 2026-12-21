@@ -1,0 +1,262 @@
+// TV do Brasil em Jogo: tabuleiro 3D, sala de espera e o controle de todos os celulares.
+import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+const R = window.REGRAS, Sessao = window.Sessao, $ = i => document.getElementById(i);
+const esc = t => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const CH = 'bj_estado';
+let E = { et: 'sala', js: [], P: null, min: 45 }, T = null, saindo = false;
+
+// ================================================================= cena 3D
+const ren = new THREE.WebGLRenderer({ canvas: $('c3d'), antialias: true });
+ren.setPixelRatio(Math.min(devicePixelRatio, 1.5)); ren.setSize(innerWidth, innerHeight);
+ren.shadowMap.enabled = true; ren.shadowMap.type = THREE.PCFSoftShadowMap; ren.toneMapping = THREE.ACESFilmicToneMapping; ren.toneMappingExposure = .95;
+const cena = new THREE.Scene();
+cena.environment = new THREE.PMREMGenerator(ren).fromScene(new RoomEnvironment(), .04).texture; cena.environmentIntensity = .5;
+cena.background = new THREE.Color('#bcdcf0'); cena.fog = new THREE.Fog('#bcdcf0', 160, 320);
+const cam = new THREE.PerspectiveCamera(38, innerWidth / innerHeight, .5, 600);
+cena.add(new THREE.HemisphereLight('#e6f3ff', '#6f8a52', .8));
+const sol = new THREE.DirectionalLight('#fff1d8', 2.4); sol.position.set(-50, 90, 40); sol.castShadow = true; sol.shadow.mapSize.set(2048, 2048); sol.shadow.bias = -.0004;
+Object.assign(sol.shadow.camera, { left: -60, right: 60, top: 60, bottom: -60, far: 220 }); cena.add(sol);
+addEventListener('resize', () => { cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); ren.setSize(innerWidth, innerHeight); });
+
+const M = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: .8, ...o });
+function add(geo, mat, x, y, z, pai = cena) { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; pai.add(m); return m; }
+function tex(w, h, f) { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }
+function linhas(g, txt, x, y, larg, tam, peso = 700) { g.font = `${peso} ${tam}px Outfit, system-ui, sans-serif`; const w = txt.split(' '), l = []; let a = ''; w.forEach(p => { const t = a ? a + ' ' + p : p; if (g.measureText(t).width > larg && a) { l.push(a); a = p; } else a = t; }); l.push(a); l.forEach((s, k) => g.fillText(s, x, y + (k - (l.length - 1) / 2) * tam * 1.08)); }
+
+// mesa, gramado e centro do tabuleiro
+add(new THREE.CircleGeometry(220, 64), M('#7fb35a'), 0, -.6, 0).rotation.x = -Math.PI / 2;
+add(new RoundedBoxGeometry(96, 2, 96, 3, .8), M('#e9e2d0'), 0, -1, 0);
+const centro = tex(1024, 1024, (g, w, h) => {
+  g.fillStyle = '#1e8a4c'; g.fillRect(0, 0, w, h);
+  g.fillStyle = '#f6cd1a'; g.beginPath(); g.moveTo(w / 2, 120); g.lineTo(w - 120, h / 2); g.lineTo(w / 2, h - 120); g.lineTo(120, h / 2); g.fill();
+  g.fillStyle = '#1f3f9a'; g.beginPath(); g.arc(w / 2, h / 2, 230, 0, 7); g.fill();
+  g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = '800 108px Outfit, system-ui'; g.fillText('BRASIL', w / 2, h / 2 - 10); g.font = '600 72px Outfit, system-ui'; g.fillText('EM JOGO', w / 2, h / 2 + 80);
+});
+add(new THREE.PlaneGeometry(68, 68), M('#fff', { map: centro, roughness: .6 }), 0, .02, 0).rotation.x = -Math.PI / 2;
+
+// ---------- casas do tabuleiro
+const S = 10;
+function grade(i) { return i <= 8 ? [8 - i, 8] : i <= 16 ? [0, 8 - (i - 8)] : i <= 24 ? [i - 16, 0] : [8, i - 24]; }
+function pos(i) { const [gx, gy] = grade(i); return new THREE.Vector3((gx - 4) * S, 0, (gy - 4) * S); }
+function giro(i) { return i < 8 ? 0 : i < 16 ? -Math.PI / 2 : i < 24 ? Math.PI : Math.PI / 2; }   // a frente da casa aponta para fora
+const CASA = [];                                         // grupo de cada casa (com placas, dono e construções)
+const corGr = g => R.GRUPOS[g][1];
+R.CASAS.forEach((c, i) => {
+  const g = new THREE.Group(); g.position.copy(pos(i)); g.rotation.y = giro(i); cena.add(g); CASA[i] = g;
+  const canto = c[1] === 'c';
+  const t = tex(512, 512, (x, w, h) => {
+    x.fillStyle = '#faf6ec'; x.fillRect(0, 0, w, h); x.strokeStyle = '#d9d0bb'; x.lineWidth = 8; x.strokeRect(4, 4, w - 8, h - 8);
+    if (c[1] === 'p') { x.fillStyle = corGr(c[2]); x.fillRect(0, 0, w, 110); }
+    x.fillStyle = '#1d2433'; x.textAlign = 'center'; x.textBaseline = 'middle';
+    linhas(x, c[0].toUpperCase(), w / 2, canto ? h / 2 + 120 : 330, 440, canto ? 58 : 50, 800);
+    if (c[3] && c[1] !== 'i') { x.font = '600 44px Outfit, system-ui'; x.fillText('R$ ' + R.fmt(c[3]), w / 2, 450); }
+    if (c[1] === 'i') { x.font = '600 44px Outfit, system-ui'; x.fillText('Pague R$ ' + R.fmt(c[3]), w / 2, 450); }
+  });
+  const topo = [M('#efe8d8'), M('#efe8d8'), M('#fff', { map: t, roughness: .7 }), M('#efe8d8'), M('#efe8d8'), M('#efe8d8')];
+  add(new RoundedBoxGeometry(S - .3, .8, S - .3, 2, .15), topo, 0, .4, 0, g);
+  decora(i, c, g);
+});
+
+// ---------- decorações: miniaturas dos pontos já modelados e outdoor para os que faltam
+function outdoor(g, nome, cor) {
+  const t = tex(512, 256, (x, w, h) => { x.fillStyle = '#ffffff'; x.fillRect(0, 0, w, h); x.fillStyle = cor || '#1d2433'; x.fillRect(0, 0, w, 40); x.fillStyle = '#1d2433'; x.textAlign = 'center'; x.textBaseline = 'middle'; linhas(x, nome, w / 2, 140, 470, 62, 800); x.fillStyle = '#7a8293'; x.font = '600 26px Outfit, system-ui'; x.fillText('EM BREVE', w / 2, 228); });
+  for (const s of [-1.6, 1.6]) add(new THREE.CylinderGeometry(.12, .12, 3.4, 8), M('#5b6270', { metalness: .5 }), s, 2.5, -2.4, g);
+  add(new THREE.BoxGeometry(6.2, 3.1, .25), [M('#ddd'), M('#ddd'), M('#ddd'), M('#ddd'), M('#fff', { map: t }), M('#ddd')], 0, 4.6, -2.4, g);
+}
+function predio(g, x, z, w, h, cor) { add(new THREE.BoxGeometry(w, h, w), M(cor, { roughness: .4, metalness: .2 }), x, .8 + h / 2, z, g); }
+function aviaozinho(g, x, y, z, cor, ry = 0) {
+  const a = new THREE.Group(); a.position.set(x, y, z); a.rotation.y = ry; g.add(a); const b = M('#f4f4f2', { roughness: .3 });
+  add(new THREE.CapsuleGeometry(.32, 3.2, 4, 10), b, 0, 0, 0, a).rotation.z = Math.PI / 2; add(new THREE.BoxGeometry(1.1, .08, 4.4), b, .2, -.05, 0, a);
+  add(new THREE.BoxGeometry(.8, .9, .08), M(cor), -1.7, .55, 0, a); add(new THREE.BoxGeometry(.6, .06, 1.6), b, -1.75, .1, 0, a); return a;
+}
+function aeroporto(g, letra) {
+  add(new THREE.BoxGeometry(7.6, .1, 1.3), M('#3a3e44'), 0, .86, -.9, g);
+  add(new THREE.BoxGeometry(5.2, 1.6, 1.6), M('#efece4'), -.6, 1.6, -3.3, g); add(new THREE.BoxGeometry(5, .6, 1.65), M('#2e4256', { roughness: .1, metalness: .5 }), -.6, 1.7, -3.3, g);
+  add(new THREE.CylinderGeometry(.35, .45, 4, 10), M('#e8e4da'), 3, 2.8, -3.4, g); add(new THREE.CylinderGeometry(.8, .6, .7, 10), M('#4d7ea8', { roughness: .1 }), 3, 5, -3.4, g);
+  aviaozinho(g, -.5, 1.4, -.9, letra);
+}
+function decora(i, c, g) {
+  const nome = c[0];
+  if (i === 0) { const t = add(new THREE.ConeGeometry(1.6, 3.2, 3), M('#d9434e'), 0, 1.6, -1.5, g); t.rotation.set(Math.PI / 2, 0, Math.PI / 2); return; }
+  if (i === 8) { add(new THREE.BoxGeometry(5, 3, 3.6), M('#c9c4b8'), 0, 2.3, -2, g); for (let k = 0; k < 6; k++) add(new THREE.CylinderGeometry(.08, .08, 2.6, 6), M('#2a2f38', { metalness: .6 }), -1.9 + k * .76, 2.3, -.15, g); return; }
+  if (i === 16) { add(new THREE.CylinderGeometry(.1, .1, 4, 8), M('#eee'), 0, 2.8, -1.5, g); const gu = add(new THREE.ConeGeometry(3, 1.2, 12), M('#f2c230'), 0, 4.8, -1.5, g); gu.scale.y = .6; add(new THREE.BoxGeometry(1.4, .2, 2.6), M('#2f6fd6'), 2, 1, 0, g); return; }
+  if (i === 24) { add(new RoundedBoxGeometry(3.6, 1.2, 1.8, 2, .3), M('#f4f4f2'), 0, 1.5, -1.5, g); add(new THREE.BoxGeometry(1.2, .3, .4), M('#2f6fd6', { emissive: '#2f6fd6', emissiveIntensity: .6 }), -.4, 2.3, -1.5, g); add(new THREE.BoxGeometry(1.2, .3, .4), M('#d9434e', { emissive: '#d9434e', emissiveIntensity: .6 }), .8, 2.3, -1.5, g); return; }
+  if (c[1] === 'n') { for (let k = 0; k < 4; k++) add(new THREE.BoxGeometry(3, .25, 2.2), M(k % 2 ? '#f2efe6' : '#e6e1d4'), 0, 1 + k * .25, -2, g).rotation.y = k * .12; return; }
+  if (c[1] === 'x') { const b = add(new RoundedBoxGeometry(2.6, 2.6, 2.6, 2, .3), M('#8c4fd1'), 0, 2.2, -2, g); b.userData.gira = true; return; }
+  if (i === 4) { add(new THREE.CylinderGeometry(1.4, 1.4, .5, 20), M('#e2b84a', { metalness: .7, roughness: .3 }), -1, 1.1, -2, g); add(new THREE.CylinderGeometry(1.4, 1.4, .5, 20), M('#e2b84a', { metalness: .7, roughness: .3 }), .6, 1.6, -2.3, g); return; }
+  if (i === 29) { add(new THREE.BoxGeometry(1.2, 1.6, 1.2), M('#f2c230'), -2.4, 1.6, -1.5, g); const b = add(new THREE.BoxGeometry(5, .25, .25), M('#d9434e'), .4, 2.2, -1.5, g); return; }
+  if (i === 10) { for (const s of [-1, 1]) add(new THREE.BoxGeometry(.18, 5.5, .18), M('#8a929c', { metalness: .6 }), s * .8, 3.5, -2, g); add(new THREE.BoxGeometry(3, .18, .18), M('#8a929c'), 0, 5.6, -2, g); add(new THREE.BoxGeometry(2.2, .18, .18), M('#8a929c'), 0, 4.4, -2, g); return; }
+  if (i === 23) { add(new THREE.CylinderGeometry(1.5, 1.5, 2, 16), M('#4fa3d9'), 0, 4.4, -2, g); for (const s of [-1, 1]) add(new THREE.CylinderGeometry(.1, .1, 3.4, 6), M('#8a929c'), s, 2.3, -2, g); return; }
+  if (i === 1 || i === 5 || i === 12 || i === 21) return aeroporto(g, i === 1 ? '#d02a2a' : '#1f4fa8');
+  if (i === 28) { add(new THREE.CylinderGeometry(4.2, 4.2, .1, 24), M('#2b6f8e', { roughness: .15 }), 0, .86, -1.5, g); const p = add(new THREE.SphereGeometry(1.3, 16, 12), M('#8f877b'), -2.6, 1, -3, g); p.scale.y = 2.6; aviaozinho(g, .8, 1.3, -1, '#1f4fa8'); return; }
+  if (i === 6) { add(new THREE.BoxGeometry(2, 2.4, 2), M('#c8231f'), -2.4, 2, -2.6, g); add(new THREE.BoxGeometry(5.6, 1.6, .2), M('#16181b'), 0, 4.2, -2.6, g); for (const s of [-1.8, 1.8]) add(new THREE.BoxGeometry(.25, 3.2, .25), M('#c8231f'), s, 2.4, -2.5, g); const z = add(new RoundedBoxGeometry(2.2, .7, 1, 2, .25), M('#c8231f'), 2.6, 1.3, -1.2, g); add(new RoundedBoxGeometry(1, 1, 1, 2, .3), M('#c8231f'), 2.1, 1.9, -1.2, g); return; }
+  if (i === 19) { const v = M('#cfeaf2', { roughness: .05, transparent: true, opacity: .5 }); add(new THREE.BoxGeometry(2.4, 1.8, 2.4), v, 0, 1.7, -2, g); const d = add(new THREE.SphereGeometry(1.3, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), v, 0, 2.6, -2, g); d.scale.y = 1.3; for (const s of [-1, 1]) { add(new THREE.BoxGeometry(1.8, 1.2, 1.8), v, s * 2.1, 1.4, -2, g); } add(new THREE.ConeGeometry(.3, .6, 8), M('#fbfbf6'), 0, 4.6, -2, g); for (let k = 0; k < 4; k++) add(new THREE.SphereGeometry(.35, 8, 6), M(['#e8505b', '#f4c542', '#b867d9'][k % 3]), -2 + k * 1.3, 1, -.4, g); return; }
+  if (i === 31) { [[-2.6, 6.5, '#9fb6c9'], [-1, 8.5, '#5e6a78'], [2.8, 7.2, '#b9c4cc']].forEach(([x, h, cor]) => predio(g, x, -2.8, 1.6, h, cor)); for (const s of [-1, 1]) add(new THREE.BoxGeometry(.25, 2.6, 1.6), M('#c8241f'), 1.2 + s * 1.5, 2.1, -.9, g); add(new THREE.BoxGeometry(3.2, 1, 1.8), M('#2d3238', { roughness: .2 }), 1.2, 2.6, -.9, g); return; }
+  outdoor(g, nome, c[1] === 'p' ? corGr(c[2]) : c[1] === 'a' ? '#6b7280' : null);
+}
+
+// ---------- dono e construções em cada casa
+const DONO = [];
+function marcaDono() {
+  const P = E.P; R.CASAS.forEach((c, i) => {
+    let d = DONO[i]; const u = P && P.dono[i], j = u && R.j(P, u), h = P ? P.casas[i] || 0 : 0, chave = (j ? j.cor : '') + '|' + h;
+    if (d && d.chave === chave) return; if (d) CASA[i].remove(d.g); if (!u) { DONO[i] = null; return; }
+    const g = new THREE.Group(); CASA[i].add(g); DONO[i] = { g, chave };
+    add(new THREE.BoxGeometry(S - .6, .12, .9), M(j.cor), 0, .86, 4.2, g);                               // faixa do dono na frente
+    add(new THREE.CylinderGeometry(.06, .06, 2.2, 6), M('#555'), 4, 1.9, 4.2, g); add(new THREE.BoxGeometry(.06, .7, 1.1), M(j.cor), 4, 2.6, 3.7, g);
+    if (h === 5) add(new THREE.BoxGeometry(3.6, 1.5, 1.2), M('#d9434e'), 0, 1.6, 2.9, g);
+    else for (let k = 0; k < h; k++) { const x = -3 + k * 2; add(new THREE.BoxGeometry(1.2, .8, 1), M('#2f9e55'), x, 1.25, 2.9, g); const tl = add(new THREE.ConeGeometry(.9, .6, 4), M('#1d6b3a'), x, 1.95, 2.9, g); tl.rotation.y = Math.PI / 4; }
+  });
+}
+
+// ---------- peões
+const PEAO = {}, perfil = [[0, 0], [1.25, 0], [1.25, .25], [1.05, .45], [.6, .7], [.42, 1.6], [.55, 2.1], [.3, 2.35], [.62, 2.75], [.66, 3.2], [.45, 3.7], [0, 3.85]].map(p => new THREE.Vector2(p[0] * .8, p[1] * .8));
+function peao(j) {
+  let p = PEAO[j.u]; if (p) { if (p.cor !== j.cor) p.m.material.color.set(j.cor); p.cor = j.cor; return p; }
+  const m = add(new THREE.LatheGeometry(perfil, 32), new THREE.MeshPhysicalMaterial({ color: j.cor, roughness: .25, clearcoat: 1 }), 0, .8, 0);
+  p = PEAO[j.u] = { m, cor: j.cor, casa: -1, hop: null }; return p;
+}
+function lugar(j, i) {                                    // vários peões na mesma casa ficam lado a lado, na parte da frente
+  const P = E.P, junto = P.js.filter(x => !x.fora && x.pos === i), k = junto.indexOf(j), n = junto.length, b = pos(i), a = giro(i);
+  const off = new THREE.Vector3((k - (n - 1) / 2) * 2.2, 0, 2.4).applyAxisAngle(new THREE.Vector3(0, 1, 0), a); return b.add(off);
+}
+
+// ---------- dados
+const pip = v => tex(128, 128, (g) => { g.fillStyle = '#fbfaf5'; g.fillRect(0, 0, 128, 128); g.fillStyle = '#1d2433'; const P = { 1: [[64, 64]], 2: [[34, 34], [94, 94]], 3: [[30, 30], [64, 64], [98, 98]], 4: [[34, 34], [94, 34], [34, 94], [94, 94]], 5: [[30, 30], [98, 30], [64, 64], [30, 98], [98, 98]], 6: [[34, 28], [94, 28], [34, 64], [94, 64], [34, 100], [94, 100]] }[v]; P.forEach(([x, y]) => { g.beginPath(); g.arc(x, y, 12, 0, 7); g.fill(); }); });
+const faces = [1, 6, 2, 5, 3, 4].map(v => M('#fff', { map: pip(v), roughness: .4 }));
+const DADO = [0, 1].map(k => add(new RoundedBoxGeometry(4, 4, 4, 3, .6), faces, k ? 4 : -4, 2, 22));
+const ROT = { 1: [0, 0, Math.PI / 2], 2: [0, 0, 0], 3: [-Math.PI / 2, 0, 0], 4: [Math.PI / 2, 0, 0], 5: [Math.PI, 0, 0], 6: [0, 0, -Math.PI / 2] };
+let rolando = 0;
+function poeDados(a, b) { [a, b].forEach((v, k) => { const r = ROT[v]; DADO[k].rotation.set(r[0], r[1], r[2]); DADO[k].position.y = 2; }); }
+poeDados(1, 1);
+
+// ================================================================= câmera e animação
+const visao = { alvo: new THREE.Vector3(0, 0, 4), olho: new THREE.Vector3(0, 92, 88) }, olhoV = new THREE.Vector3(0, 92, 88), alvoV = new THREE.Vector3(0, 0, 4);
+cam.position.copy(olhoV); cam.lookAt(alvoV);
+let anim = null, segue = null;                            // anim = peão andando; segue = câmera perto de uma casa
+function olhaCasa(i) { const b = pos(i), out = new THREE.Vector3(0, 0, 1).applyAxisAngle(new THREE.Vector3(0, 1, 0), giro(i)); segue = { alvo: b.clone().add(new THREE.Vector3(-out.x * 10, 0, -out.z * 10)), olho: b.clone().add(new THREE.Vector3(out.x * 40 + out.z * 12, 46, out.z * 40 - out.x * 12)) }; }
+function andar(j, cam_) {
+  const p = peao(j); anim = { j, cam: cam_, k: 0, t: 0, de: p.m.position.clone() };
+}
+const rel = new THREE.Clock();
+ren.setAnimationLoop(() => {
+  const dR = Math.min(.25, rel.getDelta()), dt = Math.min(.05, dR), t = rel.elapsedTime;
+  if (rolando > 0) { rolando -= dR; DADO.forEach((d, k) => { d.rotation.x += dt * (9 + k * 3); d.rotation.z += dt * (7 - k * 2); d.position.y = 2 + Math.abs(Math.sin(t * 9 + k)) * 3; }); if (rolando <= 0) { poeDados(E.P.dados[0], E.P.dados[1]); depoisDados(); } }
+  if (anim) {
+    const a = anim, p = peao(a.j), alvo = pos(a.cam[a.k]).add(new THREE.Vector3(0, 0, 0)); a.t += dR / .3;
+    const f = Math.min(1, a.t); p.m.position.lerpVectors(a.de, alvo, f); p.m.position.y = .8 + Math.sin(f * Math.PI) * 2.2;
+    olhaCasa(a.cam[a.k]);
+    if (f >= 1) { tique(); a.k++; a.t = 0; a.de = alvo.clone(); if (a.k >= a.cam.length) { anim = null; chegou(); } }
+  }
+  CASA.forEach(g => g.children.forEach(m => { if (m.userData.gira) m.rotation.y = t; }));
+  const ideal = segue || visao; olhoV.lerp(ideal.olho, .07); alvoV.lerp(ideal.alvo, .09); cam.position.copy(olhoV); cam.lookAt(alvoV);
+  ren.render(cena, cam);
+});
+
+// ---------- sons simples
+let ac = null; function liga() { try { ac = ac || new AudioContext(); if (ac.state !== 'running') ac.resume(); } catch (e) { } }
+function nota(f, d = .12, tipo = 'triangle', v = .14, at = 0) { if (!ac || ac.state !== 'running') return; const o = ac.createOscillator(), g = ac.createGain(), z = ac.currentTime + at; o.type = tipo; o.frequency.value = f; g.gain.setValueAtTime(v, z); g.gain.exponentialRampToValueAtTime(.001, z + d); o.connect(g); g.connect(ac.destination); o.start(z); o.stop(z + d + .02); }
+const tique = () => nota(660, .06), caixa = () => [784, 988, 1319].forEach((f, k) => nota(f, .18, 'triangle', .13, k * .07)), dado = () => { for (let k = 0; k < 6; k++) nota(200 + Math.random() * 300, .05, 'square', .05, k * .08); };
+addEventListener('pointerdown', liga); addEventListener('keydown', liga);
+
+// ================================================================= jogo
+function acha(u) { return E.js.find(j => j.u === u); }
+function ativos() { return E.js.filter(j => j.on); }
+function adm() { return ativos()[0] || null; }
+function guarda() { try { sessionStorage.setItem(CH, JSON.stringify({ ...E, cod: T && T.cod, em: Date.now() })); } catch (e) { } }
+function mudou() { guarda(); desenha(); manda(); }
+function manda() { E.js.forEach(j => { if (j.on) T.envia(j.u, visaoDe(j)); }); }
+function visaoDe(j) {
+  const P = E.P, a = adm() === j, v = { req: j.req, e: E.et, adm: a ? 1 : 0, quem: adm() ? adm().nm : '', cor: j.cor, min: E.min, ocup: E.js.filter(x => x.u !== j.u).map(x => x.cor), js: E.js.map(x => ({ nm: x.nm, cor: x.cor })) };
+  if (!P || E.et === 'sala') return v;
+  const eu = R.j(P, j.u), at = R.atual(P);
+  v.n = P.n; v.f = P.f; v.msg = P.msg; v.vez = at.nm; v.minha = at.u === j.u && !anim && rolando <= 0 ? 1 : 0; v.joga = eu ? 1 : 0; v.resta = R.resta(P); v.dados = P.dados; v.duplas = P.duplas;
+  if (eu) { v.din = eu.din; v.pat = R.patrimonio(P, eu); v.fora = eu.fora ? 1 : 0; v.preso = eu.preso;
+    v.props = R.CASAS.map((c, i) => P.dono[i] === j.u ? { i, nm: c[0], cor: c[1] === 'p' ? corGr(c[2]) : '#6b7280', h: P.casas[i] || 0, pode: R.podeConstruir(P, j.u, i) ? 1 : 0, custo: c[1] === 'p' ? R.GRUPOS[c[2]][2] : 0, alug: R.aluguel(P, i) } : null).filter(Boolean); }
+  if (P.f === 'compra' && P.oferta != null) { const c = R.CASAS[P.oferta]; v.oferta = { nm: c[0], preco: c[3], cor: c[1] === 'p' ? corGr(c[2]) : '#6b7280', tipo: c[1] }; }
+  v.rank = P.js.map(x => ({ nm: x.nm, cor: x.cor, din: x.din, pat: R.patrimonio(P, x), fora: x.fora ? 1 : 0 }));
+  if (P.fim) v.fim = P.fim;
+  return v;
+}
+function entra(u, b) {
+  let j = acha(u); const nm = Sessao.limpaNome(b.nm) || 'Jogador', outros = E.js.filter(x => x.u !== u); let erro = '';
+  if (!j && E.js.length >= 6) erro = 'A sala já tem 6 pessoas.'; else if (outros.some(x => x.nm.toLowerCase() === nm.toLowerCase())) erro = 'Já tem alguém com o nome ' + nm + '.';
+  if (erro) return T.envia(u, { req: b.req, erro }, true);
+  const livre = c => !outros.some(o => o.cor === c), cores = R.CORES.map(c => c[1]); let cor = b.b; if (!livre(cor) || cores.indexOf(cor) < 0) cor = cores.filter(livre)[0];
+  if (!j) { j = { u }; E.js.push(j); } j.nm = nm; j.cor = cor; j.req = b.req; j.on = true; Sessao.ordem(u); E.js.sort((a, c) => Sessao.ordem(a.u) - Sessao.ordem(c.u));
+  if (E.P) { const pj = R.j(E.P, u); if (pj) { pj.nm = nm; } }
+  mudou();
+}
+function msg(u, b) {
+  if (b.a === 'entra') return entra(u, b);
+  const j = acha(u), P = E.P, a = j && adm() === j; if (!j) return;
+  if (b.a === 'cor' && E.et === 'sala') { if (!E.js.some(x => x.u !== u && x.cor === b.v)) j.cor = b.v; return mudou(); }
+  if (a && b.a === 'min' && E.et !== 'jogo') { E.min = [30, 45, 60, 90].includes(+b.v) ? +b.v : 45; return mudou(); }
+  if (a && b.a === 'comeca' && E.et !== 'jogo') return comeca();
+  if (a && b.a === 'menu') return menu();
+  if (a && b.a === 'sala') { E.et = 'sala'; E.P = null; return mudou(); }
+  if (a && b.a === 'encerra' && P && E.et === 'jogo') { R.encerra(P); E.et = 'fim'; return mudou(); }
+  if (!P || E.et !== 'jogo' || b.n !== P.n || anim || rolando > 0) return;
+  acao(u, b.a, b.v);
+}
+function acao(u, a, v) {
+  const P = E.P;
+  if (a === 'rola') { const c = R.rola(P, u); if (c === null) return; dado(); rolando = 1; mudou(); }
+  else if (a === 'compra') { if (R.compra(P, u, v === 'sim') && v === 'sim') caixa(); mudou(); }
+  else if (a === 'constroi') { if (R.constroi(P, u, +v)) { caixa(); olhaCasa(+v); } mudou(); }
+  else if (a === 'passa') { if (R.passa(P, u)) { segue = null; if (P.f === 'acabou') E.et = 'fim'; } mudou(); }
+}
+function depoisDados() { const P = E.P; if (P.f === 'anda' && P.ult) andar(R.atual(P), P.ult.cam); else mudou(); }
+function chegou() { const P = E.P; R.chega(P); if (P.carta) caixa(); mudou(); }
+function comeca() { E.js = ativos(); if (E.js.length < 2) return; E.P = R.nova(E.js.map(j => ({ u: j.u, nm: j.nm, cor: j.cor })), E.min); E.et = 'jogo'; Object.values(PEAO).forEach(p => cena.remove(p.m)); for (const k in PEAO) delete PEAO[k]; E.P.js.forEach(j => { const p = peao(j); p.m.position.copy(lugar(j, 0)); }); segue = null; mudou(); }
+function menu() { if (saindo) return; saindo = true; try { sessionStorage.removeItem(CH); } catch (e) { } T.fecha().then(() => { location.href = '../'; }); }
+
+// quem sumiu na vez dele: depois de 20 s a TV joga por ele (rola, não compra e passa)
+const sumiu = {};
+function presenca(u, on) { const j = acha(u); if (!j) return; j.on = on; sumiu[u] = on ? 0 : Date.now(); if (!on && E.et === 'sala') { E.js = E.js.filter(x => x !== j); } mudou(); }
+setInterval(() => {
+  const P = E.P; if (!P || E.et !== 'jogo') return;
+  if (R.resta(P) <= 0 && P.f !== 'acabou' && !anim && rolando <= 0) { R.encerra(P); E.et = 'fim'; return mudou(); }
+  const at = R.atual(P), j = acha(at.u); if (anim || rolando > 0 || !j || j.on || Date.now() - (sumiu[at.u] || 0) < 20000) return;
+  if (P.f === 'rolar') acao(at.u, 'rola'); else if (P.f === 'compra') acao(at.u, 'compra', 'nao'); else if (P.f === 'fim') acao(at.u, 'passa');
+}, 1500);
+
+// ================================================================= telas
+function fmtT(ms) { const s = Math.ceil(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
+let vistoN = -1;
+function desenha() {
+  const P = E.P, jogo = E.et === 'jogo', fim = E.et === 'fim';
+  document.body.classList.toggle('lobby', !jogo);
+  $('entra').hidden = jogo || fim; $('gente').hidden = !P || E.et === 'sala'; $('relogio').hidden = !jogo; $('aviso').hidden = !jogo || !P.msg; $('canto').hidden = !jogo; $('final').hidden = !fim;
+  if (!P || E.et === 'sala') {
+    const a = adm(); $('txt').textContent = ativos().length ? (ativos().length < 2 ? 'Esperando mais alguém entrar (de 2 a 6 pessoas).' : a.nm + ' começa a partida pelo celular. Partida de ' + E.min + ' minutos.') : 'Aponte a câmera do celular para o código.';
+    $('turma').innerHTML = ativos().map(j => '<span><i style="background:' + j.cor + '"></i>' + esc(j.nm) + '</span>').join('');
+    return;
+  }
+  marcaDono();
+  P.js.forEach(j => { const p = peao(j); p.m.visible = !j.fora; if (!anim || anim.j.u !== j.u) { if (p.casa !== j.pos || p.n !== P.n) { p.m.position.copy(lugar(j, j.pos)); p.casa = j.pos; p.n = P.n; } } });
+  const at = R.atual(P);
+  $('gente').innerHTML = P.js.map(j => '<div class="j' + (j === at && !P.fim ? ' vez' : '') + (j.fora ? ' fora' : '') + '"><i style="background:' + j.cor + '"></i><b>' + esc(j.nm) + '<small>' + (j.preso ? 'na Delegacia' : 'patrimônio R$ ' + R.fmt(R.patrimonio(P, j))) + '</small></b><span>R$ ' + R.fmt(j.din) + '</span></div>').join('');
+  $('aviso').textContent = P.f === 'rolar' && !P.msg.startsWith('Vez') ? 'Vez de ' + at.nm + '. ' + P.msg : P.msg;
+  $('carta').hidden = !P.carta || !jogo || P.f === 'rolar'; if (P.carta) { $('carta_t').textContent = P.msg.startsWith('Surpresa') || P.msg.includes('Surpresa:') ? 'Casa surpresa' : 'Notícia'; $('carta_p').textContent = P.carta; }
+  if (P.n !== vistoN) { vistoN = P.n; if (P.f === 'rolar' && !anim) setTimeout(() => { if (E.P && E.P.f === 'rolar' && !anim) segue = null; }, 2600); }
+  if (fim) segue = null;
+  if (fim) $('final').innerHTML = '<h1>' + esc(P.fim[0].nm) + ' venceu!</h1><p>Patrimônio final: dinheiro, imóveis e construções.</p><ol>' + P.fim.map((x, k) => '<li><span>' + (k + 1) + 'º</span><i style="background:' + x.cor + '"></i><b>' + esc(x.nm) + '</b><span>' + (x.total < 0 ? 'faliu' : 'R$ ' + R.fmt(x.total)) + '</span></li>').join('') + '</ol>';
+}
+setInterval(() => { const P = E.P; if (!P || E.et !== 'jogo') return; const r = R.resta(P); $('relogio').className = 'caixa' + (R.reta(P) ? ' dobro' : ''); $('relogio').innerHTML = fmtT(r) + (R.reta(P) ? '<small>aluguel em dobro</small>' : ''); }, 500);
+setInterval(() => { if (E.et === 'jogo') manda(); }, 5000);                   // relógio dos celulares
+
+// ================================================================= rede e botões
+T = Rede.TV({ msg, presenca, sala: c => {
+  const u = new URL('celular.html?sala=' + c, location.href).href, q = qrcode(0, 'M'); q.addData(u); q.make(); $('qr').innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); $('cod').textContent = $('cod2').textContent = Sessao.curto(c);
+  let v = null; try { v = JSON.parse(sessionStorage.getItem(CH)); } catch (e) { }
+  if (v && v.cod === c && Date.now() - v.em < 3 * 3600e3) { E = { et: v.et, js: v.js, P: v.P, min: v.min }; E.js.forEach(j => { j.on = false; sumiu[j.u] = Date.now(); }); if (E.P) E.P.js.forEach(j => { const p = peao(j); p.m.position.copy(lugar(j, j.pos)); }); }
+  desenha();
+} });
+T.abre().catch(e => { $('txt').textContent = e.message || 'Não consegui abrir a sala.'; });
+$('menu').onclick = menu;
+(function () { let d = document; try { if (window.top !== window && window.top.document) d = window.top.document; } catch (e) { } const r = d.documentElement, b = $('cheia'), pede = r.requestFullscreen || r.webkitRequestFullscreen; if (!pede) return; b.hidden = false; b.onclick = () => { if (d.fullscreenElement || d.webkitFullscreenElement) (d.exitFullscreen || d.webkitExitFullscreen).call(d); else pede.call(r); }; })();
+window.__bj = { E: () => E, acao, R };

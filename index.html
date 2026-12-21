@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Brasil em Jogo</title>
+<link rel="stylesheet" href="tv.css?v=1">
+</head>
+<body>
+<main id="tela">
+  <canvas id="c3d" aria-label="Tabuleiro 3D"></canvas>
+  <aside id="gente" class="caixa" aria-label="Jogadores" hidden></aside>
+  <div id="relogio" class="caixa" role="timer" hidden></div>
+  <div id="aviso" class="caixa" role="status" hidden></div>
+  <div id="carta" hidden><small id="carta_t">Notícia</small><p id="carta_p"></p></div>
+  <section id="entra"><div class="caixa cx"><div><div id="qr"></div><div id="cod"></div><small>Ou abra netocatto.github.io/entrar e digite o código</small></div>
+    <div><h1>Brasil em Jogo</h1><p>Compre pontos turísticos do Brasil, construa e cobre aluguel dos amigos. Partida com tempo marcado: no fim, quem tiver mais patrimônio vence.</p><p id="txt">Abrindo a sala…</p><div id="turma"></div><small class="dev">Versão de testes</small></div></div></section>
+  <section id="final" class="caixa" hidden></section>
+  <p id="canto" hidden>netocatto.github.io/entrar<b id="cod2"></b></p>
+  <button id="cheia" type="button" aria-label="Tela cheia" title="Tela cheia" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
+  <button id="menu" type="button">Voltar ao menu</button>
+</main>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="../pizza/firebase-config.js"></script>
+<script src="../entrar/sessao.js?v=13"></script>
+<script src="../entrar/qrcode.js"></script>
+<script src="regras.js?v=1"></script>
+<script src="rede.js?v=1"></script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module" src="tv.js?v=1"></script>
+</body>
+</html>

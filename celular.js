@@ -1,0 +1,58 @@
+// Celular do Brasil em Jogo: entrar com nome e cor, jogar os dados, comprar, construir e passar a vez.
+(function () {
+  var $ = function (i) { return document.getElementById(i); }, app = $('app'), par = new URLSearchParams(location.search), cod = String(par.get('sala') || '').toUpperCase(), R = window.REGRAS;
+  if (!/^G[A-Z0-9]{4}$/.test(cod)) { location.replace('../entrar/'); return; }
+  var v = null, tela = '', troca = false, era = '', cor = null;
+  try { cor = localStorage.getItem('bj_cor'); } catch (e) { }
+  var esc = function (t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }, rs = function (n) { return 'R$ ' + R.fmt(n); };
+  var C = Rede.Celular({ view: function (x) { v = x; if (troca && v.e === 'sala') return; troca = false; cor = v.cor; mostra(); }, rede: function (t) { if ($('rede')) $('rede').textContent = t; }, fora: function (t) { entrada(t); } });
+  C.banco().then(function (db) { Sessao.segue(db, cod); }, function () { });
+  function vibra(x) { try { navigator.vibrate && navigator.vibrate(x); } catch (e) { } }
+  function acorda() { try { if (navigator.wakeLock) navigator.wakeLock.request('screen').catch(function () { }); } catch (e) { } } document.addEventListener('visibilitychange', function () { if (!document.hidden) acorda(); });
+
+  function entrada(erro) {
+    tela = ''; var ocup = v ? v.ocup || [] : []; if (!cor || ocup.indexOf(cor) >= 0) cor = R.CORES.map(function (c) { return c[1]; }).filter(function (c) { return ocup.indexOf(c) < 0; })[0];
+    app.innerHTML = '<form id="f"><h1>Brasil em Jogo</h1><label for="nome">Seu nome</label><input id="nome" maxlength="14" autocomplete="off" value="' + esc(Sessao.nome()) + '"><p class="rot">Cor do seu peão</p><div class="cores">' + R.CORES.map(function (c) { return '<button type="button" data-cor="' + c[1] + '" aria-label="' + c[0] + '" aria-pressed="' + (c[1] === cor) + '" style="background:' + c[1] + '"' + (ocup.indexOf(c[1]) >= 0 ? ' disabled' : '') + '></button>'; }).join('') + '</div><button class="vai">Entrar</button><p class="er" role="alert">' + esc(erro || '') + '</p></form>';
+    $('f').onclick = function (e) { var x = e.target.closest('[data-cor]'); if (!x) return; cor = x.dataset.cor; [].forEach.call(document.querySelectorAll('[data-cor]'), function (y) { y.setAttribute('aria-pressed', y === x); }); };
+    $('f').onsubmit = function (e) {
+      e.preventDefault(); var n = Sessao.limpaNome($('nome').value), bt = document.querySelector('.vai'), er = document.querySelector('.er'); if (!n) { er.textContent = 'Digite seu nome.'; return $('nome').focus(); }
+      Sessao.nome(n); try { localStorage.setItem('bj_cor', cor); } catch (x) { } bt.disabled = true; er.textContent = ''; acorda(); troca = false;
+      C.entra(cod, cor, n).then(function () { Sessao.lembra(cod); }, function (x) { if (er) { er.textContent = x.message; bt.disabled = false; } });
+    };
+  }
+  function topo() { return '<div class="cart"><div class="topo"><i style="background:' + v.cor + '"></i><div><b>' + rs(v.din) + '</b><small>Patrimônio ' + rs(v.pat) + ' · faltam ' + Math.ceil((v.resta || 0) / 60000) + ' min</small></div></div><p class="status" role="status">' + esc(v.msg || '') + '</p><p id="rede" role="status"></p></div>'; }
+  function mostra() {
+    var h, chave = v.e + v.n + v.minha;
+    if (chave !== era) { era = chave; if (v.minha && v.f === 'rolar') vibra([60, 60, 60]); }
+    if (v.e === 'sala') {
+      h = '<h1>' + (v.adm ? 'Você comanda a partida' : 'Você entrou!') + '</h1><div class="gente">' + v.js.map(function (j) { return '<span><i style="background:' + j.cor + '"></i>' + esc(j.nm) + '</span>'; }).join('') + '</div><p id="rede" role="status"></p>';
+      h += '<p class="rot">Cor do seu peão</p><div class="cores">' + R.CORES.map(function (c) { return '<button type="button" data-a="cor" data-v="' + c[1] + '" aria-label="' + c[0] + '" aria-pressed="' + (c[1] === v.cor) + '" style="background:' + c[1] + '"' + (v.ocup.indexOf(c[1]) >= 0 ? ' disabled' : '') + '></button>'; }).join('') + '</div>';
+      if (v.adm) h += '<p class="rot">Tempo da partida</p><div class="modos" role="group" aria-label="Tempo da partida">' + [30, 45, 60, 90].map(function (m) { return '<button data-a="min" data-v="' + m + '" aria-pressed="' + (v.min === m) + '">' + m + ' min</button>'; }).join('') + '</div><button data-a="comeca"' + (v.js.length < 2 ? ' disabled' : '') + '>' + (v.js.length < 2 ? 'Precisa de 2 jogadores' : 'Começar a partida') + '</button><button class="leve" data-a="menu">Voltar ao menu na TV</button>';
+      else h += '<p class="status">' + esc(v.quem) + ' começa a partida. Olhe para a TV.</p>';
+      h += '<button class="leve" data-a="troca">Trocar nome</button>';
+    } else if (v.e === 'fim' || v.fim) {
+      h = '<h1>' + esc(v.fim ? v.fim[0].nm : '') + ' venceu!</h1><div class="cart"><ol class="lista rank">' + (v.fim || []).map(function (x, k) { return '<li>' + (k + 1) + 'º <i style="background:' + x.cor + '"></i><b>' + esc(x.nm) + '</b>' + (x.total < 0 ? 'faliu' : rs(x.total)) + '</li>'; }).join('') + '</ol></div>' + (v.adm ? '<button data-a="sala">Nova partida</button><button class="leve" data-a="menu">Voltar ao menu na TV</button>' : '');
+    } else if (!v.joga) {
+      h = '<h1>Partida em andamento</h1><p class="status">Você entra na próxima. Vez de ' + esc(v.vez) + '.</p>';
+    } else {
+      h = topo();
+      if (v.fora) h += '<div class="cart"><p class="vez">Você faliu e saiu desta partida.</p></div>';
+      else if (!v.minha) h += '<div class="cart"><p class="vez">Vez de ' + esc(v.vez) + '</p><p class="status">Olhe para a TV.</p></div>';
+      else if (v.f === 'rolar') h += '<button class="dado" data-a="rola">' + (v.preso ? 'Tentar sair da Delegacia' : v.duplas ? 'Jogar de novo (dupla!)' : 'Jogar os dados') + '</button>';
+      else if (v.f === 'compra' && v.oferta) h += '<div class="cart oferta" style="--c:' + v.oferta.cor + '"><h2>' + esc(v.oferta.nm) + '</h2><p>' + rs(v.oferta.preco) + '</p><button data-a="compra" data-v="sim">Comprar</button><button class="nao" data-a="compra" data-v="nao">Não comprar</button></div>';
+      else if (v.f === 'fim') h += '<button data-a="passa">' + (v.duplas ? 'Jogar de novo' : 'Passar a vez') + '</button>';
+      else h += '<div class="cart"><p class="vez">Andando…</p></div>';
+      if (v.props && v.props.length) h += '<p class="rot">Seus lugares</p><div class="cart"><ul class="lista">' + v.props.map(function (p) { return '<li><em style="background:' + p.cor + '"></em><span>' + esc(p.nm) + '<small>' + (p.h === 5 ? 'hotel' : p.h ? p.h + (p.h > 1 ? ' casas' : ' casa') : 'sem construção') + ' · aluguel ' + rs(p.alug) + '</small></span>' + (p.pode && v.minha && (v.f === 'rolar' || v.f === 'fim') ? '<button data-a="constroi" data-v="' + p.i + '">Construir ' + rs(p.custo) + '</button>' : '') + '</li>'; }).join('') + '</ul></div>';
+      else h += '<p class="status">Você ainda não tem lugares. Compre quando parar num que esteja à venda.</p>';
+      if (v.adm) h += '<button class="leve" data-a="encerra">Encerrar a partida agora</button>';
+    }
+    if (h !== tela) { var y = scrollY; tela = h; app.innerHTML = h; scrollTo(0, y); }
+  }
+  app.addEventListener('click', function (e) {
+    var a = e.target.closest('[data-a]'); if (!a || a.disabled) return; var t = a.dataset.a;
+    if (t === 'troca') { troca = true; return entrada(); } if (t === 'encerra' && !confirm('Encerrar a partida agora? Ganha quem tiver mais patrimônio.')) return;
+    if (t === 'rola' || t === 'compra' || t === 'passa' || t === 'constroi') a.disabled = true;
+    C.pede({ a: t, v: a.dataset.v, n: v && v.n });
+  });
+  if (Sessao.conhece(cod) && cor) { C.entra(cod, cor, Sessao.nome()).then(function () { }, function (x) { entrada(x.message); }); app.innerHTML = '<h1>Entrando…</h1>'; } else entrada();
+})();
