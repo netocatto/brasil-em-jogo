@@ -35,19 +35,77 @@
     } else if (!v.joga) {
       h = '<h1>Partida em andamento</h1><p class="status">Você entra na próxima. Vez de ' + esc(v.vez) + '.</p>';
     } else {
-      h = topo();
+      h = topo() + blocoTrocas();
       if (v.fora) h += '<div class="cart"><p class="vez">Você faliu e saiu desta partida.</p></div>';
       else if (!v.minha) h += '<div class="cart"><p class="vez">Vez de ' + esc(v.vez) + '</p><p class="status">Olhe para a TV.</p></div>';
       else if (v.f === 'rolar') h += '<button class="dado" data-a="rola">' + (v.preso ? 'Tentar sair da Delegacia' : v.duplas ? 'Jogar de novo (dupla!)' : 'Jogar os dados') + '</button>';
       else if (v.f === 'compra' && v.oferta) h += '<div class="cart oferta" style="--c:' + v.oferta.cor + '">' + (window.CARTAS && window.CARTAS[v.oferta.i] ? '<img class="fcarta" alt="" src="cartas/' + window.CARTAS[v.oferta.i] + '.webp">' : '') + '<h2>' + esc(v.oferta.nm) + '</h2><p>' + rs(v.oferta.preco) + '</p><button data-a="compra" data-v="sim">Comprar</button><button class="nao" data-a="compra" data-v="nao">Não comprar</button></div>';
       else if (v.f === 'fim') h += '<button data-a="passa">' + (v.duplas ? 'Jogar de novo' : 'Passar a vez') + '</button>';
       else h += '<div class="cart"><p class="vez">Andando…</p></div>';
-      if (v.props && v.props.length) h += '<p class="rot">Seus lugares</p><div class="cart"><ul class="lista">' + v.props.map(function (p) { return '<li><em style="background:' + p.cor + '"></em><span data-carta="' + p.i + '" role="button" tabindex="0">' + esc(p.nm) + '<small>' + (p.h === 5 ? 'hotel' : p.h ? p.h + (p.h > 1 ? ' casas' : ' casa') : 'sem construção') + ' · aluguel ' + rs(p.alug) + '</small></span>' + (p.pode && v.minha && (v.f === 'rolar' || v.f === 'fim') ? '<button data-a="constroi" data-v="' + p.i + '">Construir ' + rs(p.custo) + '</button>' : '') + '</li>'; }).join('') + '</ul></div>';
+      if (v.props && v.props.length) h += '<div class="rotl"><p class="rot">Seus lugares</p>' + seletorOrdem() + '</div><div class="cart"><ul class="lista">' + ordena(v.props.slice(), function (p) { return p.i; }).map(function (p) { return '<li><em style="background:' + p.cor + '"></em><span data-carta="' + p.i + '" role="button" tabindex="0">' + esc(p.nm) + '<small>' + (p.h === 5 ? 'hotel' : p.h ? p.h + (p.h > 1 ? ' casas' : ' casa') : 'sem construção') + ' · aluguel ' + rs(p.alug) + '</small></span>' + (p.pode && v.minha && (v.f === 'rolar' || v.f === 'fim') ? '<button data-a="constroi" data-v="' + p.i + '">Construir ' + rs(p.custo) + '</button>' : '') + '</li>'; }).join('') + '</ul></div>';
       else h += '<p class="status">Você ainda não tem lugares. Compre quando parar num que esteja à venda.</p>';
-      h += '<button class="leve" data-cartas="1">Ver as cartas do tabuleiro</button>';
+      h += '<button class="leve" data-cartas="1">Ver as cartas do tabuleiro</button><button class="leve" data-jogadores="1">Jogadores e negociação</button>';
       if (v.adm) h += '<button class="leve" data-a="vis">Foto do lugar na TV: ' + (v.vis ? 'ligada' : 'desligada') + '</button><button class="leve" data-a="encerra">Encerrar a partida agora</button>';
     }
     if (h !== tela) { var y = scrollY; tela = h; app.innerHTML = h; scrollTo(0, y); }
+  }
+  // ---------- ordenar por preço ou por grupo
+  var ordem = 'preco';
+  try { ordem = localStorage.getItem('bj_ordem') || 'preco'; } catch (e) { }
+  function chave(i) { var c = R.CASAS[i], g = c[1] === 'p' ? c[2] : c[1] === 'a' ? 50 : 99; return ordem === 'grupo' ? [g, c[3] || 0, i] : [c[3] || 0, g, i]; }
+  function ordena(L, f) { return L.sort(function (a, b) { var x = chave(f ? f(a) : a), y = chave(f ? f(b) : b); for (var k = 0; k < 3; k++) if (x[k] !== y[k]) return x[k] - y[k]; return 0; }); }
+  function seletorOrdem() { return '<div class="ordem" role="group" aria-label="Ordenar"><button data-ordem="preco" aria-pressed="' + (ordem === 'preco') + '">Preço</button><button data-ordem="grupo" aria-pressed="' + (ordem === 'grupo') + '">Grupo</button></div>'; }
+  function poeOrdem(o) { ordem = o; try { localStorage.setItem('bj_ordem', o); } catch (e) { } tela = ''; if (v) mostra(); var m = document.getElementById('modal'); if (m && m.refaz) m.refaz(); }
+  document.addEventListener('click', function (e) { var b = e.target.closest('[data-ordem]'); if (b) poeOrdem(b.dataset.ordem); });
+  function corCasa(i) { var c = R.CASAS[i]; return c[1] === 'p' ? R.GRUPOS[c[2]][1] : '#6b7280'; }
+  function nomeJ(u) { var j = (v.jog || []).filter(function (x) { return x.u === u; })[0]; return j ? j.nm : '?'; }
+  function descreve(L, d) { var p = L.map(function (i) { return R.CASAS[i][0]; }); if (d) p.push(rs(d)); return p.length ? p.join(' + ') : 'nada'; }
+  // ---------- propostas de troca na tela principal
+  function blocoTrocas() {
+    var T = v.trocas || [], h = ''; if (v.avisoTroca) h += '<p class="av" role="alert">' + esc(v.avisoTroca) + '</p>';
+    T.forEach(function (t) {
+      if (t.para === v.eu) h += '<div class="cart troca"><p class="vez">Proposta de ' + esc(t.deNm) + '</p><p class="lin2"><span>Você recebe</span><b>' + esc(descreve(t.dP, t.dD)) + '</b></p><p class="lin2"><span>Você dá</span><b>' + esc(descreve(t.pP, t.pD)) + '</b></p><div class="dois"><button data-resp="' + t.id + '" data-sim="1">Aceitar</button><button class="nao" data-resp="' + t.id + '" data-sim="0">Recusar</button></div></div>';
+      else h += '<div class="cart troca"><p class="status">Sua proposta para ' + esc(t.paraNm) + ': você dá ' + esc(descreve(t.dP, t.dD)) + ' e pede ' + esc(descreve(t.pP, t.pD)) + '. Aguardando resposta…</p><button class="leve" data-cancela="' + t.id + '">Cancelar proposta</button></div>';
+    });
+    return h;
+  }
+  document.addEventListener('click', function (e) {
+    var r = e.target.closest('[data-resp]'); if (r) { r.disabled = true; C.pede({ a: 'resposta', id: r.dataset.resp, sim: r.dataset.sim === '1' }); return; }
+    var c = e.target.closest('[data-cancela]'); if (c) { c.disabled = true; C.pede({ a: 'cancela', id: c.dataset.cancela }); return; }
+    if (e.target.closest('[data-jogadores]')) abreJogadores();
+  });
+  // ---------- modal genérico que se redesenha (ordem, abas, seleção)
+  function modal(rotulo, desenha) { fecha(); var m = document.createElement('div'); m.id = 'modal'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-label', rotulo); m.refaz = function () { var y = m.firstChild ? m.firstChild.scrollTop : 0; m.innerHTML = desenha(); if (m.firstChild) m.firstChild.scrollTop = y; }; m.refaz(); document.body.appendChild(m); m.addEventListener('click', function (e) { if (e.target === m || e.target.closest('[data-fecha]')) fecha(); }); return m; }
+  function mini(i, extra) { var c = R.CASAS[i], d = v && v.donos && v.donos[i], f = window.CARTAS && window.CARTAS[i]; return '<button class="mini' + (extra || '') + '" data-carta="' + i + '" style="--c:' + corCasa(i) + '">' + (f ? '<img alt="" loading="lazy" src="cartas/' + f + '.webp">' : '<span class="semfoto"></span>') + '<b>' + esc(c[0]) + '<small>' + rs(c[3]) + '</small></b>' + (d ? '<em style="background:' + d[1] + '"></em>' : '') + '</button>'; }
+  function vendaveis() { return R.CASAS.map(function (c, i) { return c[3] && c[1] !== 'i' ? i : -1; }).filter(function (i) { return i >= 0; }); }
+  // ---------- jogadores
+  function abreJogadores() {
+    modal('Jogadores', function () { return '<div class="todas"><h2>Jogadores</h2><ul class="lista jog">' + (v.jog || []).map(function (j) { var n = (v.donos || []).filter(function (d) { return d && d[4] === j.u; }).length; return '<li><i style="background:' + j.cor + '"></i><span>' + (j.bot ? '🤖 ' : '') + esc(j.nm) + (j.u === v.eu ? ' (você)' : '') + '<small>' + (j.fora ? 'faliu' : rs(j.din) + ' · ' + n + (n === 1 ? ' propriedade' : ' propriedades')) + '</small></span><button data-jog="' + j.u + '">Ver</button></li>'; }).join('') + '</ul><button data-fecha="1">Fechar</button></div>'; })
+      .addEventListener('click', function (e) { var b = e.target.closest('[data-jog]'); if (b) abreJogador(b.dataset.jog); });
+  }
+  function abreJogador(u) {
+    var m = modal('Propriedades', function () { var j = (v.jog || []).filter(function (x) { return x.u === u; })[0] || {}, L = ordena(vendaveis().filter(function (i) { var d = v.donos && v.donos[i]; return d && d[4] === u; }));
+      return '<div class="todas"><h2><i class="bola" style="background:' + j.cor + '"></i>' + esc(j.nm || '') + '</h2><p class="status">' + rs(j.din || 0) + ' em dinheiro</p><div class="rotl"><p class="rot">' + L.length + (L.length === 1 ? ' propriedade' : ' propriedades') + '</p>' + seletorOrdem() + '</div><div class="grade">' + (L.map(function (i) { return mini(i); }).join('') || '<p class="status">Nenhuma ainda.</p>') + '</div>' + (u !== v.eu && !j.fora && v.joga && !v.fora && !v.fim ? '<button data-propor="' + u + '">Propor troca</button>' : '') + '<button class="leve" data-jogadores="1">Voltar</button><button data-fecha="1">Fechar</button></div>'; });
+    m.addEventListener('click', function (e) { var k = e.target.closest('[data-carta]'); if (k) return abreCarta(+k.dataset.carta); var p = e.target.closest('[data-propor]'); if (p) abreTroca(p.dataset.propor); });
+  }
+  // ---------- montar a proposta: o que dou e o que peço (propriedades sem construção + dinheiro)
+  function abreTroca(u) {
+    var sel = { d: {}, p: {} }, din = { d: 0, p: 0 };
+    function livres(dono) { return ordena(vendaveis().filter(function (i) { var d = v.donos && v.donos[i]; return d && d[4] === dono && !d[2]; })); }
+    function chip(i, lado) { var c = R.CASAS[i]; return '<button class="chip" data-sel="' + lado + i + '" aria-pressed="' + !!sel[lado][i] + '" style="--c:' + corCasa(i) + '"><i></i>' + esc(c[0]) + '<small>' + rs(c[3]) + '</small></button>'; }
+    var m = modal('Propor troca', function () { var outro = (v.jog || []).filter(function (x) { return x.u === u; })[0] || {}, eu = (v.jog || []).filter(function (x) { return x.u === v.eu; })[0] || {};
+      var dL = livres(v.eu), pL = livres(u);
+      return '<div class="todas troca"><h2>Troca com ' + esc(outro.nm || '') + '</h2><div class="rotl"><p class="rot">Ordenar</p>' + seletorOrdem() + '</div>' +
+        '<p class="rot">Você dá</p><div class="chips">' + (dL.map(function (i) { return chip(i, 'd'); }).join('') || '<p class="status">Você não tem propriedades livres (sem construção).</p>') + '</div><label class="din">+ dinheiro (você tem ' + rs(eu.din || 0) + ')<input type="number" inputmode="numeric" min="0" step="100" max="' + (eu.din || 0) + '" data-din="d" value="' + (din.d || '') + '" placeholder="0"></label>' +
+        '<p class="rot">Você pede</p><div class="chips">' + (pL.map(function (i) { return chip(i, 'p'); }).join('') || '<p class="status">' + esc(outro.nm || '') + ' não tem propriedades livres.</p>') + '</div><label class="din">+ dinheiro (' + esc(outro.nm || '') + ' tem ' + rs(outro.din || 0) + ')<input type="number" inputmode="numeric" min="0" step="100" max="' + (outro.din || 0) + '" data-din="p" value="' + (din.p || '') + '" placeholder="0"></label>' +
+        '<p class="resumo">Você dá: <b>' + esc(descreve(Object.keys(sel.d).map(Number), din.d)) + '</b><br>Você recebe: <b>' + esc(descreve(Object.keys(sel.p).map(Number), din.p)) + '</b></p>' +
+        '<button data-enviar="1"' + (Object.keys(sel.d).length + Object.keys(sel.p).length + din.d + din.p ? '' : ' disabled') + '>Enviar proposta</button><button class="leve" data-jog2="' + u + '">Voltar</button><button data-fecha="1">Fechar</button></div>'; });
+    m.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-sel]'); if (b) { var lado = b.dataset.sel[0], i = +b.dataset.sel.slice(1); if (sel[lado][i]) delete sel[lado][i]; else sel[lado][i] = 1; return m.refaz(); }
+      if (e.target.closest('[data-jog2]')) return abreJogador(u);
+      if (e.target.closest('[data-enviar]')) { C.pede({ a: 'troca', para: u, dP: Object.keys(sel.d).map(Number), pP: Object.keys(sel.p).map(Number), dD: din.d, pD: din.p }); fecha(); }
+    });
+    m.addEventListener('change', function (e) { var t = e.target.closest('[data-din]'); if (!t) return; din[t.dataset.din] = Math.max(0, Math.min(+t.max || 0, Math.round(+t.value || 0))); m.refaz(); });
   }
   // cartas: a foto do lugar em 3D, preço, dono e aluguel
   function fecha() { var m = document.getElementById('modal'); if (m) m.remove(); }
@@ -58,11 +116,11 @@
     document.body.appendChild(m); m.querySelector('[data-fecha]').focus();
     m.addEventListener('click', function (e) { if (e.target === m || e.target.closest('[data-fecha]')) fecha(); });
   }
+  var aba = 'venda';
   function abreTodas() {
-    fecha(); var m = document.createElement('div'); m.id = 'modal'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-label', 'Cartas do tabuleiro');
-    m.innerHTML = '<div class="todas"><h2>Cartas do tabuleiro</h2><div class="grade">' + R.CASAS.map(function (c, i) { if (!c[3] || c[1] === 'i') return ''; var d = v && v.donos && v.donos[i], f = window.CARTAS && window.CARTAS[i], cor = c[1] === 'p' ? R.GRUPOS[c[2]][1] : '#6b7280'; return '<button class="mini" data-carta="' + i + '" style="--c:' + cor + '">' + (f ? '<img alt="" loading="lazy" src="cartas/' + f + '.webp">' : '<span class="semfoto"></span>') + '<b>' + esc(c[0]) + '</b>' + (d ? '<em style="background:' + d[1] + '"></em>' : '') + '</button>'; }).join('') + '</div><button data-fecha="1">Fechar</button></div>';
-    document.body.appendChild(m);
-    m.addEventListener('click', function (e) { var k = e.target.closest('[data-carta]'); if (k) return abreCarta(+k.dataset.carta); if (e.target === m || e.target.closest('[data-fecha]')) fecha(); });
+    var m = modal('Cartas do tabuleiro', function () { var L = ordena(vendaveis().filter(function (i) { var d = v && v.donos && v.donos[i]; return aba === 'todas' ? true : aba === 'venda' ? !d : d && d[4] === v.eu; }));
+      return '<div class="todas"><h2>Cartas do tabuleiro</h2><div class="abas" role="tablist">' + [['venda', 'À venda'], ['minhas', 'Minhas'], ['todas', 'Todas']].map(function (a) { return '<button role="tab" data-aba="' + a[0] + '" aria-selected="' + (aba === a[0]) + '">' + a[1] + '</button>'; }).join('') + '</div><div class="rotl"><p class="rot">' + L.length + ' cartas</p>' + seletorOrdem() + '</div><div class="grade">' + (L.map(function (i) { return mini(i); }).join('') || '<p class="status">Nenhuma carta aqui.</p>') + '</div><button data-fecha="1">Fechar</button></div>'; });
+    m.addEventListener('click', function (e) { var a = e.target.closest('[data-aba]'); if (a) { aba = a.dataset.aba; return m.refaz(); } var k = e.target.closest('[data-carta]'); if (k) abreCarta(+k.dataset.carta); });
   }
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') fecha(); });
   app.addEventListener('click', function (e) {

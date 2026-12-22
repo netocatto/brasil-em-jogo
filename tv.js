@@ -228,7 +228,9 @@ function visaoDe(j) {
   if (eu) { v.din = eu.din; v.pat = R.patrimonio(P, eu); v.fora = eu.fora ? 1 : 0; v.preso = eu.preso;
     v.props = R.CASAS.map((c, i) => P.dono[i] === j.u ? { i, nm: c[0], cor: c[1] === 'p' ? corGr(c[2]) : '#6b7280', h: P.casas[i] || 0, pode: R.podeConstruir(P, j.u, i) ? 1 : 0, custo: c[1] === 'p' ? R.GRUPOS[c[2]][2] : 0, alug: R.aluguel(P, i) } : null).filter(Boolean); }
   if (P.f === 'compra' && P.oferta != null) { const c = R.CASAS[P.oferta]; v.oferta = { i: P.oferta, nm: c[0], preco: c[3], cor: c[1] === 'p' ? corGr(c[2]) : '#6b7280', tipo: c[1] }; }
-  v.donos = R.CASAS.map((c, i) => { const u = P.dono[i], d = u && R.j(P, u); return d ? [d.nm, d.cor, P.casas[i] || 0, R.aluguel(P, i)] : 0; });
+  v.donos = R.CASAS.map((c, i) => { const u = P.dono[i], d = u && R.j(P, u); return d ? [d.nm, d.cor, P.casas[i] || 0, R.aluguel(P, i), d.u] : 0; });
+  v.eu = j.u; v.jog = P.js.map(x => ({ u: x.u, nm: x.nm, cor: x.cor, din: x.din, fora: x.fora ? 1 : 0, bot: acha(x.u) && acha(x.u).bot ? 1 : 0 }));
+  v.trocas = (E.trocas || []).filter(t => t.de === j.u || t.para === j.u).map(t => ({ ...t, deNm: R.j(P, t.de).nm, paraNm: R.j(P, t.para).nm }));
   v.rank = P.js.map(x => ({ nm: x.nm, cor: x.cor, din: x.din, pat: R.patrimonio(P, x), fora: x.fora ? 1 : 0 }));
   if (P.fim) v.fim = P.fim;
   return v;
@@ -253,6 +255,7 @@ function msg(u, b) {
   if (a && b.a === 'menu') return menu();
   if (a && b.a === 'sala') { E.et = 'sala'; E.P = null; return mudou(); }
   if (a && b.a === 'encerra' && P && E.et === 'jogo') { R.encerra(P); E.et = 'fim'; return mudou(); }
+  if (P && E.et === 'jogo' && (b.a === 'troca' || b.a === 'resposta' || b.a === 'cancela')) return negocia(u, b);
   if (!P || E.et !== 'jogo' || b.n !== P.n || anim || rolando > 0) return;
   acao(u, b.a, b.v);
 }
@@ -265,8 +268,47 @@ function acao(u, a, v) {
 }
 function depoisDados() { const P = E.P; if (P.f === 'anda' && P.ult) andar(R.atual(P), P.ult.cam); else mudou(); }
 function chegou() { const P = E.P; R.chega(P); if (P.carta) caixa(); visita(R.atual(P).pos); mudou(); }
-function comeca() { carregaFotos(); E.js = ativos(); if (E.js.length < 2) return; E.P = R.nova(E.js.map(j => ({ u: j.u, nm: j.nm, cor: j.cor })), E.min); E.et = 'jogo'; Object.values(PEAO).forEach(p => cena.remove(p.m)); for (const k in PEAO) delete PEAO[k]; E.P.js.forEach(j => { const p = peao(j); p.m.position.copy(lugar(j, 0)); }); segue = null; mudou(); }
+function comeca() { carregaFotos(); E.trocas = []; E.js = ativos(); if (E.js.length < 2) return; E.P = R.nova(E.js.map(j => ({ u: j.u, nm: j.nm, cor: j.cor })), E.min); E.et = 'jogo'; Object.values(PEAO).forEach(p => cena.remove(p.m)); for (const k in PEAO) delete PEAO[k]; E.P.js.forEach(j => { const p = peao(j); p.m.position.copy(lugar(j, 0)); }); segue = null; mudou(); }
 function menu() { if (saindo) return; saindo = true; try { sessionStorage.removeItem(CH); } catch (e) { } T.fecha().then(() => { location.href = '../'; }); }
+
+// ================================================================= negociação entre jogadores
+// proposta: quem propõe dá propriedades + dinheiro e pede propriedades + dinheiro; o outro aceita ou recusa
+let nTroca = 0;
+const livreTroca = (P, i, u) => P.dono[i] === u && !(P.casas[i] > 0);
+function validaTroca(P, t) {
+  const A = R.j(P, t.de), B = R.j(P, t.para); if (!A || !B || A.fora || B.fora || A === B) return 'jogador inválido';
+  if (!t.dP.length && !t.pP.length && !t.dD && !t.pD) return 'proposta vazia';
+  if (t.dP.some(i => !livreTroca(P, i, t.de)) || t.pP.some(i => !livreTroca(P, i, t.para))) return 'alguma propriedade mudou de dono ou tem construção';
+  if (A.din < t.dD) return A.nm + ' não tem esse dinheiro'; if (B.din < t.pD) return B.nm + ' não tem esse dinheiro';
+  return '';
+}
+function negocia(u, b) {
+  const P = E.P; E.trocas = E.trocas || [];
+  if (b.a === 'troca') {
+    const num = x => Math.max(0, Math.min(1e6, Math.round(+x || 0))), lista = x => (Array.isArray(x) ? x : []).map(Number).filter(i => i >= 0 && i < R.CASAS.length);
+    const t = { id: ++nTroca + '_' + Date.now().toString(36), de: u, para: String(b.para || ''), dP: lista(b.dP), pP: lista(b.pP), dD: num(b.dD), pD: num(b.pD), em: Date.now() };
+    const erro = validaTroca(P, t); if (erro) { const j = acha(u); if (j) T.envia(u, { ...visaoDe(j), avisoTroca: 'Não deu: ' + erro }); return; }
+    E.trocas = E.trocas.filter(x => !(x.de === u && x.para === t.para)); E.trocas.push(t);
+    P.msg = R.j(P, u).nm + ' fez uma proposta de troca para ' + R.j(P, t.para).nm + '.'; nota(523, .12); nota(784, .16, 'triangle', .12, .1);
+    const alvo = acha(t.para); if (alvo && alvo.bot) setTimeout(() => respostaBot(t), 2500);
+    return mudou();
+  }
+  const t = E.trocas.find(x => x.id === b.id); if (!t) return mudou();
+  if (b.a === 'cancela' && t.de === u) { E.trocas = E.trocas.filter(x => x !== t); P.msg = R.j(P, u).nm + ' cancelou a proposta.'; return mudou(); }
+  if (b.a === 'resposta' && t.para === u) fechaTroca(t, !!b.sim);
+}
+function fechaTroca(t, sim) {
+  const P = E.P; E.trocas = (E.trocas || []).filter(x => x !== t); const A = R.j(P, t.de), B = R.j(P, t.para); if (!A || !B) return mudou();
+  if (sim) { const erro = validaTroca(P, t); if (erro) { P.msg = 'A troca não aconteceu: ' + erro + '.'; return mudou(); }
+    t.dP.forEach(i => { P.dono[i] = t.para; }); t.pP.forEach(i => { P.dono[i] = t.de; }); A.din += t.pD - t.dD; B.din += t.dD - t.pD;
+    const nomes = l => l.map(i => R.CASAS[i][0]).join(', ');
+    P.msg = 'Negócio fechado! ' + A.nm + ' deu ' + [nomes(t.dP), t.dD ? 'R$ ' + R.fmt(t.dD) : ''].filter(Boolean).join(' + ') + (t.dP.length || t.dD ? '' : 'nada') + ' e recebeu ' + [nomes(t.pP), t.pD ? 'R$ ' + R.fmt(t.pD) : ''].filter(Boolean).join(' + ') + '.'; caixa();
+  } else P.msg = B.nm + ' recusou a proposta de ' + A.nm + '.';
+  mudou();
+}
+// robô avalia: o que recebe vale mais do que o que entrega? (grupo completo pesa muito)
+function valorPara(P, u, i, ganha) { const c = R.CASAS[i], base = c[3] || 0; if (c[1] !== 'p') return base * 1.1; const g = c[2], doGrupo = R.CASAS.map((x, k) => x[1] === 'p' && x[2] === g ? k : -1).filter(k => k >= 0), meus = doGrupo.filter(k => P.dono[k] === u || (ganha && k === i)).length; return base * (meus === doGrupo.length ? (ganha ? 2 : 3) : meus >= doGrupo.length - 1 ? 1.4 : 1); }
+function respostaBot(t) { const P = E.P; if (!P || !(E.trocas || []).includes(t)) return; const recebe = t.dP.reduce((s, i) => s + valorPara(P, t.para, i, true), 0) + t.dD, entrega = t.pP.reduce((s, i) => s + valorPara(P, t.para, i, false), 0) + t.pD; fechaTroca(t, recebe >= entrega * 1.1 && validaTroca(P, t) === ''); }
 
 // ================================================================= robôs (para jogar sozinho ou completar a mesa)
 const NOMES_BOT = ['Zé Robô', 'Bia Robô', 'Tião Robô', 'Lia Robô', 'Dudu Robô'];

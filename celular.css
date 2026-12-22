@@ -49,3 +49,20 @@ button:focus-visible{outline:3px solid #1d2433;outline-offset:2px}
 #modal .mini{position:relative;margin:0;padding:0;min-height:0;background:#f4f6f9;color:#1d2433;border-radius:12px;overflow:hidden;border-top:6px solid var(--c);font-size:14px;text-align:left}
 #modal .mini img,#modal .mini .semfoto{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:linear-gradient(135deg,var(--c),#fff)}
 #modal .mini b{display:block;padding:6px 8px 8px;font-weight:600}#modal .mini em{position:absolute;top:8px;right:8px;width:16px;height:16px;border-radius:50%;border:2px solid #fff}
+/* ordenar, abas, jogadores e trocas */
+.rotl{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.ordem{display:flex;background:#eef1f5;border-radius:10px;padding:3px;margin-top:10px}
+.ordem button{width:auto;min-height:34px;margin:0;padding:4px 12px;font-size:14px;background:transparent;color:#1d2433;border-radius:8px}
+.ordem button[aria-pressed=true]{background:#1d2433;color:#fff}
+.abas{display:flex;gap:6px;margin-top:8px}.abas button{margin:0;min-height:40px;font-size:15px;background:#eef1f5;color:#1d2433}.abas button[aria-selected=true]{background:#1e8a4c;color:#fff}
+#modal .mini b small{display:block;font-weight:400;color:#5b6576;font-size:12px}
+.jog li i,.bola{width:16px;height:16px;border-radius:50%;flex:none;display:inline-block;margin-right:8px;vertical-align:middle}
+.jog li button{width:auto;min-height:38px;margin:0;font-size:14px;padding:6px 14px;background:#2f6fd6}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{width:auto;min-height:44px;margin:0;padding:6px 12px;background:#f4f6f9;color:#1d2433;border:2px solid #e3e7ee;font-size:14px;font-weight:600;display:flex;align-items:center;gap:6px;text-align:left}
+.chip i{width:10px;height:22px;border-radius:3px;background:var(--c)}.chip small{font-weight:400;color:#5b6576;margin-left:4px}
+.chip[aria-pressed=true]{border-color:#1e8a4c;background:#e3f4e8}
+.din{display:block;margin:10px 2px 4px;font-size:14px;color:#4a5466;font-weight:600}.din input{margin-top:6px;height:48px;font-size:18px}
+.resumo{margin:12px 2px;font-size:15px;color:#3b4558;line-height:1.5}
+.troca .vez{margin-top:0}.lin2{display:flex;justify-content:space-between;gap:10px;border-top:1px solid #edf0f4;padding:6px 0;font-size:15px}.lin2 b{text-align:right}
+.dois{display:grid;grid-template-columns:1fr 1fr;gap:8px}.dois button{margin-top:8px}
