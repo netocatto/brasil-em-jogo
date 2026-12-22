@@ -8,7 +8,7 @@
 <body>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
-import { monta } from './base.js';
+import { monta } from './compat.js';
 // Ponte Hercílio Luz
 const C = monta({ nevoaD: [160, 420], i: 13, local: 'Florianópolis', preco: 1400, desc: 'A ponte pênsil de Florianópolis: as duas torres de aço, as correntes de barras que viram treliça no meio do vão e o mar da baía.', chao: false, ceu: ['#5b97d1', '#eaf1f2', '#cfe0e6'], cam: [40, 24, 40], alvo: [0, 8, -40], maxD: 120 });
 const { THREE, add, grupo, M, rnd, morro, mar, arvore, palmeira, predio, poste, cada } = C;

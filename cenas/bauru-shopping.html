@@ -8,7 +8,7 @@
 <body>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
-import { monta } from './base.js';
+import { monta } from './compat.js';
 // Bauru Shopping
 const C = monta({ i: 7, local: 'Bauru', preco: 1000, desc: 'O shopping de Bauru: a fachada com a entrada envidraçada, o letreiro no alto, o estacionamento cheio e as palmeiras da avenida.', chao: '#8d9c78', ceu: ['#5f9fd8', '#eef2ef'], alvo: [0, 7, -34] });
 const { THREE, add, grupo, M, tex, rnd, predio, palmeira, arvore, carro, transito, pessoa, poste, placa, cada, RoundedBoxGeometry } = C;

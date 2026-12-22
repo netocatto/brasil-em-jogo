@@ -8,7 +8,7 @@
 <body>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
-import { monta } from './base.js';
+import { monta } from './compat.js';
 // Parque do Ibirapuera
 const C = monta({ i: 3, local: 'São Paulo', preco: 800, desc: 'O lago com o chafariz, a Oca, a Marquise sinuosa, o Auditório com a língua vermelha e o Obelisco ao fundo.', chao: '#7fae5a', alvo: [0, 5, -32] });
 const { THREE, add, grupo, M, tex, rnd, arvore, pessoa, poste, cada } = C;

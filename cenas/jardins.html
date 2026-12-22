@@ -8,7 +8,7 @@
 <body>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
-import { monta } from './base.js';
+import { monta } from './compat.js';
 // Jardins
 const C = monta({ i: 30, local: 'São Paulo', preco: 3000, desc: 'A Rua Oscar Freire: butiques de grife com vitrines, calçadas largas e arborizadas, carros importados e as mansões do Jardim Europa atrás.', chao: '#7f9970', ceu: ['#6c9ed0', '#eaeef0'], cam: [18, 30, 40], alvo: [0, 5, -24] });
 const { THREE, add, grupo, M, tex, rnd, predio, arvore, carro, transito, pessoa, poste, placa, cada, RoundedBoxGeometry } = C;

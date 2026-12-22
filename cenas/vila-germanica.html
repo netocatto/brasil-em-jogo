@@ -8,7 +8,7 @@
 <body>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
-import { monta } from './base.js';
+import { monta } from './compat.js';
 // Vila Germânica
 const C = monta({ i: 15, local: 'Blumenau', preco: 1600, desc: 'O parque da Oktoberfest de Blumenau: o casario enxaimel em volta da praça, a torre do relógio, barris, bandeirinhas e a festa.', chao: '#7c9a5a', ceu: ['#6aa2d6', '#edf2f0'], alvo: [0, 6, -32] });
 const { THREE, add, grupo, M, tex, rnd, enxaimel, arvore, pessoa, poste, placa, telhado, cada } = C;

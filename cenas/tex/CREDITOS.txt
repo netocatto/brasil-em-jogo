@@ -1,0 +1,4 @@
+Céus (HDRI) – Poly Haven (polyhaven.com), licença CC0:
+  quarry_01_1k.hdr (Quarry 01), spruit_sunrise_1k.hdr (Spruit Sunrise), moonless_golf_1k.hdr (Moonless Golf)
+Grama – "Dark grass" de opengameart.org (via exemplos do three.js), licença CC BY 3.0:
+  http://opengameart.org/content/dark-grass

@@ -8,7 +8,7 @@
 <body>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
-import { monta } from './base.js';
+import { monta } from './compat.js';
 // Batel
 const C = monta({ i: 20, local: 'Curitiba', preco: 2000, desc: 'O bairro nobre de Curitiba: a avenida arborizada com ipês, o shopping de vidro, prédios altos e as mesas na calçada dos restaurantes.', chao: '#7f9970', ceu: ['#6c9ed0', '#e8eef0'], alvo: [0, 8, -34] });
 const { THREE, add, grupo, M, tex, rnd, predio, araucaria, arvore, carro, transito, pessoa, poste, placa, guardasol, cada, RoundedBoxGeometry } = C;

@@ -8,7 +8,7 @@
 <body>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
-import { monta } from './base.js';
+import { monta } from './compat.js';
 // Largo da Ordem
 const C = monta({ i: 17, local: 'Curitiba', preco: 1800, desc: 'O centro histórico de Curitiba: a Igreja da Ordem, o casario colonial colorido, o Bebedouro e a feirinha de domingo no chão de pedra.', chao: '#8c9a80', ceu: ['#6f9fcc', '#e6edf0'], alvo: [0, 6, -30] });
 const { THREE, add, grupo, M, tex, rnd, telhado, araucaria, arvore, pessoa, poste, placa, cada } = C;

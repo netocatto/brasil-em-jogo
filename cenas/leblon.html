@@ -8,7 +8,7 @@
 <body>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
-import { monta } from './base.js';
+import { monta } from './compat.js';
 // Leblon
 const C = monta({ nevoaD: [160, 420], i: 26, local: 'Rio de Janeiro', preco: 2400, desc: 'O fim da orla: o Morro Dois Irmãos enorme com o Vidigal na encosta, o Mirante do Leblon nas pedras e os prédios elegantes da Delfim Moreira.', chao: '#c9c1ad', ceu: ['#3a86d4', '#eaf3f6', '#d2e8ef'], cam: [-40, 34, 40], alvo: [-6, 18, -110], maxD: 140 });
 const { THREE, add, grupo, M, tex, rnd, predio, palmeira, praia, morro, arvore, pessoa, poste, cada, RoundedBoxGeometry } = C;

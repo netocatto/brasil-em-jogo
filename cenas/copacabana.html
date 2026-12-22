@@ -8,7 +8,7 @@
 <body>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
-import { monta } from './base.js';
+import { monta } from './compat.js';
 // Copacabana
 const C = monta({ nevoaD: [160, 420], i: 22, local: 'Rio de Janeiro', preco: 2200, desc: 'A praia mais famosa do Rio: o calçadão de ondas pretas e brancas, a Avenida Atlântica, o Copacabana Palace e o Pão de Açúcar no fim da curva.', chao: '#c9c1ad', ceu: ['#3f8fd8', '#eaf3f6', '#cfe6ee'], cam: [-40, 34, 46], alvo: [-6, 6, -70], maxD: 130 });
 const { THREE, add, grupo, M, tex, rnd, predio, palmeira, praia, morro, telhado, pessoa, placa, cada } = C;

@@ -8,7 +8,7 @@
 <body>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
-import { monta } from './base.js';
+import { monta } from './compat.js';
 // Parque Dom Pedro
 const C = monta({ i: 9, local: 'Campinas', preco: 1200, desc: 'O grande shopping de Campinas: o prédio comprido e baixo, as entradas com pórticos, o lago e o paisagismo verde em volta.', chao: '#86a868', ceu: ['#5b9bd6', '#eef3ef'], alvo: [0, 6, -36] });
 const { THREE, add, grupo, M, tex, rnd, predio, palmeira, arvore, carro, transito, pessoa, poste, placa, cada, RoundedBoxGeometry } = C;

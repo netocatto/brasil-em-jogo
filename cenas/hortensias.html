@@ -8,7 +8,7 @@
 <body>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
-import { monta } from './base.js';
+import { monta } from './compat.js';
 // Av. das Hortênsias
 const C = monta({ i: 11, local: 'Gramado', preco: 1400, desc: 'A avenida de Gramado com casas em enxaimel, canteiros de hortênsias, araucárias e a luz de Natal.', chao: '#6f9152', ceu: ['#7fa9cf', '#e8eef0'], nevoa: '#dfe7ea', nevoaD: [60, 200], alvo: [0, 5, -28] });
 const { THREE, add, grupo, M, tex, rnd, enxaimel, araucaria, arvore, pessoa, poste, transito, placa, cada } = C;

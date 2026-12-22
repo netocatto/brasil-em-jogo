@@ -8,7 +8,7 @@
 <body>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
-import { monta } from './base.js';
+import { monta } from './compat.js';
 // Ipanema
 const C = monta({ i: 25, local: 'Rio de Janeiro', preco: 2200, desc: 'Fim de tarde em Ipanema: o sol se pondo atrás do Morro Dois Irmãos, a Pedra do Arpoador, os postos de salva-vidas e a galera aplaudindo o pôr do sol.', chao: '#c9b998', ceu: ['#6a7fc2', '#f6c58a', '#f3a26a'], nevoa: '#f2c59a', nevoaD: [160, 420], sol: '#ffc58a', solI: 2.2, solP: [-60, 22, -120], hemi: ['#ffd9b0', '#7a6a5a'], exposicao: .95, cam: [-40, 30, 46], alvo: [-10, 8, -90], maxD: 130 });
 const { THREE, add, grupo, M, tex, rnd, predio, palmeira, praia, morro, pessoa, placa, cada } = C;
