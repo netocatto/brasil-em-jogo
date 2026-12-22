@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Conceito: Aeroporto Santos Dumont no tabuleiro</title>
+<style>
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden;background:#bcdcf0;font:400 15px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;color:#1d2433}
+canvas{display:block}
+.card{position:fixed;left:24px;top:24px;width:300px;background:rgba(255,255,255,.92);border-radius:16px;box-shadow:0 10px 30px rgba(20,40,60,.18);overflow:hidden}
+.card .faixa{height:14px;background:#3a8f4b}
+.card .in{padding:14px 18px 18px}
+.card small{color:#5b6576;letter-spacing:.04em;text-transform:uppercase;font-size:11px}
+.card h1{font-size:22px;margin:2px 0 2px}
+.card p{color:#4a5466;font-size:14px}
+.card .lin{display:flex;justify-content:space-between;margin-top:10px;font-size:14px;border-top:1px solid #e6e9ef;padding-top:8px}
+.card b{font-weight:600}
+.bts{position:fixed;right:24px;top:24px;display:flex;gap:8px}
+button{border:0;border-radius:12px;padding:10px 14px;background:rgba(255,255,255,.92);font:600 14px system-ui,sans-serif;color:#1d2433;cursor:pointer;box-shadow:0 6px 18px rgba(20,40,60,.15)}
+button.on{background:#1d2433;color:#fff}
+#mapa{position:fixed;right:24px;top:76px;width:300px;height:300px;background:rgba(255,255,255,.94);border-radius:16px;box-shadow:0 10px 30px rgba(20,40,60,.18);padding:10px;display:none}
+#mapa.on{display:block}
+.dica{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:rgba(29,36,51,.75);color:#fff;padding:8px 14px;border-radius:20px;font-size:13px}
+.bt{border:0;border-radius:12px;padding:10px 14px;background:rgba(255,255,255,.92);font:600 14px system-ui,sans-serif;color:#1d2433;text-decoration:none;box-shadow:0 6px 18px rgba(20,40,60,.15)}
+</style>
+</head>
+<body>
+<div class="card" role="region" aria-label="Casa atual">
+  <div class="faixa" style="background:#6b7280"></div>
+  <div class="in">
+    <small>Rio de Janeiro · casa 29</small>
+    <h1>Aeroporto Santos Dumont</h1>
+    <p>A pista cercada pela Baía de Guanabara, com o Pão de Açúcar e o Cristo Redentor ao fundo.</p>
+    <div class="lin"><span>Preço</span><b>R$ 2.000</b></div>
+    <div class="lin"><span>Aluguel</span><b>R$ 250</b></div>
+    <div class="lin"><span>Dono</span><b>Sem dono</b></div>
+  </div>
+</div>
+<div class="bts">
+  <button id="b2d" aria-pressed="false">Tabuleiro 2D</button>
+  <button id="bgira" class="on" aria-pressed="true">Câmera girando</button>
+</div>
+<div id="mapa" aria-label="Tabuleiro 2D"><canvas id="m2d" width="560" height="560" style="width:280px;height:280px"></canvas></div>
+<div class="dica">Arraste para girar · role para aproximar</div>
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { aviao as aviao3d, lista } from './modelos.js';
+lista(28);
+
+const R = new THREE.WebGLRenderer({ antialias: true });
+R.setPixelRatio(Math.min(devicePixelRatio, 2)); R.setSize(innerWidth, innerHeight);
+R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap;
+R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = .92; R.outputColorSpace = THREE.SRGBColorSpace;
+document.body.prepend(R.domElement);
+
+const cena = new THREE.Scene();
+const pm = new THREE.PMREMGenerator(R); cena.environment = pm.fromScene(new RoomEnvironment(), .04).texture; cena.environmentIntensity = .6;
+cena.fog = new THREE.Fog('#d6e2ea', 260, 800);
+// céu: cúpula com degradê
+const ceu = new THREE.Mesh(new THREE.SphereGeometry(600, 32, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false,
+  uniforms: { a: { value: new THREE.Color('#5d9fd6') }, b: { value: new THREE.Color('#e9f2f4') } },
+  vertexShader: 'varying float h; void main(){ h = normalize(position).y; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+  fragmentShader: 'uniform vec3 a; uniform vec3 b; varying float h; void main(){ gl_FragColor = vec4(mix(b,a,smoothstep(0.,.55,h)),1.); }' }));
+cena.add(ceu);
+
+const cam = new THREE.PerspectiveCamera(40, innerWidth / innerHeight, .1, 1400);
+cam.position.set(150, 58, 200);
+const ctl = new OrbitControls(cam, R.domElement);
+ctl.target.set(-40, 72, -240); ctl.enableDamping = true; ctl.maxPolarAngle = 1.42; ctl.minDistance = 12; ctl.maxDistance = 420;
+ctl.autoRotate = true; ctl.autoRotateSpeed = .45;
+
+cena.add(new THREE.HemisphereLight('#dff0ff', '#5d7a3a', .7));
+const sol = new THREE.DirectionalLight('#fff0d6', 2.6); sol.position.set(-35, 45, 30); sol.castShadow = true;
+sol.shadow.mapSize.set(2048, 2048); sol.shadow.bias = -.0004; sol.shadow.normalBias = .03;
+Object.assign(sol.shadow.camera, { left: -80, right: 80, top: 80, bottom: -80, far: 200 }); sol.position.set(-40, 60, 35); cena.add(sol);
+
+const M = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: .85, ...o });
+const sombra = m => { m.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); return m; };
+function add(geo, mat, x, y, z, pai = cena) { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; pai.add(m); return m; }
+function tex(w, h, f) { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }
+
+const ferro = M('#9aa3ad', { metalness: .5, roughness: .4 }); const barra = new THREE.BoxGeometry(1, 1, 1);
+function viga(x1, y1, z1, x2, y2, z2, e = .1, pai = cena) { const a = new THREE.Vector3(x1, y1, z1), b = new THREE.Vector3(x2, y2, z2), m = new THREE.Mesh(barra, ferro); m.position.copy(a).add(b).multiplyScalar(.5); m.scale.set(e, e, a.distanceTo(b)); m.lookAt(b); m.castShadow = true; pai.add(m); }
+// ---------- chão: asfalto, calçadas, canteiro com ciclovia
+add(new THREE.BoxGeometry(320, .2, 120), M('#8a9a7a'), 0, -.08, 44);                                   // terra firme (centro do Rio)
+const mar = add(new THREE.CircleGeometry(560, 64), new THREE.MeshPhysicalMaterial({ color: '#2b6f8e', roughness: .12, metalness: .1, clearcoat: .8 }), 0, -.15, 0); mar.rotation.x = -Math.PI / 2; mar.receiveShadow = true;
+const asf = tex(256, 256, (g, w, h) => { g.fillStyle = '#3b3f45'; g.fillRect(0, 0, w, h); for (let i = 0; i < 4000; i++) { g.fillStyle = `rgba(255,255,255,${Math.random() * .05})`; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); } g.fillStyle = '#e8e4d8'; for (const y of [85, 170]) for (let x = 0; x < w; x += 64) g.fillRect(x, y, 34, 4); });
+asf.wrapS = asf.wrapT = THREE.RepeatWrapping; asf.repeat.set(24, 1);
+for (const z of [-7, 7]) add(new THREE.PlaneGeometry(200, 11), M('#ffffff', { map: asf, roughness: .9 }), 0, .01, z).rotation.x = -Math.PI / 2;
+add(new THREE.BoxGeometry(200, .25, 3), M('#b9b4a8'), 0, .12, 0);                                    // canteiro central
+add(new THREE.PlaneGeometry(200, 1.8), M('#b8322c'), 0, .26, 0).rotation.x = -Math.PI / 2;            // ciclovia
+const calc = tex(256, 64, (g, w, h) => { g.fillStyle = '#cfc9bd'; g.fillRect(0, 0, w, h); g.strokeStyle = '#a9a294'; g.lineWidth = 3; for (let x = 0; x < w; x += 32) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x + 16, h); g.stroke(); } });
+calc.wrapS = calc.wrapT = THREE.RepeatWrapping; calc.repeat.set(50, 1);
+for (const z of [-15, 15]) add(new THREE.BoxGeometry(200, .35, 5), M('#ffffff', { map: calc }), 0, .17, z);
+
+// ---------- prédios com janelas (textura de janelas acesas e reflexo)
+function janelas(cor, vidroC, acesas) { return tex(128, 256, (g, w, h) => { g.fillStyle = cor; g.fillRect(0, 0, w, h); for (let y = 4; y < h; y += 16) for (let x = 4; x < w; x += 16) { g.fillStyle = Math.random() < acesas ? '#fff1c4' : vidroC; g.fillRect(x, y, 11, 11); } }); }
+const tipos = [['#d8d2c6', '#6f8aa3', .08], ['#5e6a78', '#8fb3d1', .05], ['#b9c4cc', '#4d6c87', .06], ['#efe9dd', '#7a95ad', .1], ['#2f3a48', '#6d9cc4', .04]].map(t => janelas(...t));
+const rnd = (a, b) => a + Math.random() * (b - a);
+function predio(x, z, w, d, h, lado) {
+  const t = tipos[Math.floor(Math.random() * tipos.length)].clone(); t.needsUpdate = true; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(Math.max(1, Math.round(w / 6)), Math.max(1, Math.round(h / 12)));
+  const mat = M('#ffffff', { map: t, roughness: .35, metalness: .25 });
+  add(new THREE.BoxGeometry(w, h, d), mat, x, h / 2, z);
+  add(new THREE.BoxGeometry(w + .4, .6, d + .4), M('#8b8f96'), x, h + .3, z);
+  if (Math.random() < .5) add(new THREE.BoxGeometry(w * .4, rnd(1.5, 3), d * .4), M('#9aa0a8'), x, h + 1.5, z);
+  add(new THREE.BoxGeometry(w + .2, 3, d + .2), M('#3a3f47', { roughness: .4 }), x, 1.5, z);          // térreo com vitrines
+}
+// prédios só do lado de cá da avenida e ao longe: o aeroporto fica dentro da cidade
+for (let x = -100; x < 100;) { const w = rnd(8, 14); if (x > -48 && x < 44) { x = 44; continue; } predio(x + w / 2, rnd(22, 25), w, rnd(9, 14), rnd(18, 45)); x += w + rnd(1, 3); }
+for (let i = 0; i < 40; i++) { const x = (Math.random() < .5 ? -1 : 1) * rnd(50, 150), z = rnd(30, 95); predio(x, z, rnd(8, 14), rnd(8, 14), rnd(15, 45)); }
+for (let i = 0; i < 18; i++) { const x = (Math.random() < .5 ? -1 : 1) * rnd(55, 100); predio(x, rnd(30, 60), rnd(8, 14), rnd(8, 14), rnd(20, 50)); }
+
+// ---------- aeroporto: grama, pista com faixas, taxiway e pátio
+const verdes = ['#2f7a3a', '#3e8f45', '#246b33', '#4a9a4f'];
+add(new THREE.BoxGeometry(200, 1.2, 64), M('#7ea65a'), 0, -.55, -50);                                  // aterro da pista, cercado de água
+add(new THREE.BoxGeometry(202, 1.4, 2), M('#9b968c'), 0, -.5, -82.5); for (const x of [-101, 101]) add(new THREE.BoxGeometry(2, 1.4, 66), M('#9b968c'), x, -.5, -50);   // enrocamento de pedra
+// ---------- relevo do Rio: Tijuca e Corcovado em terra firme, Urca e Pão de Açúcar na entrada da baía, Niterói do outro lado
+const LIM = (a, b, t) => Math.min(1, Math.max(0, (t - a) / (b - a))), suave = (a, b, t) => { const x = LIM(a, b, t); return x * x * (3 - 2 * x); };
+const ruido = (x, z) => Math.sin(x * .061 + Math.sin(z * .043) * 2) * Math.cos(z * .057 + Math.sin(x * .039) * 1.7) + .5 * Math.sin(x * .17 + z * .13) * Math.cos(z * .21 - x * .07);
+const P = { corc: [-150, -330], pao: [78, -262], urca: [38, -238], cristoH: 0 };
+function terra(x, z) {                                  // 1 = terra, 0 = água
+  const oeste = suave(-95, -125, x), sul = suave(-175, -210, z) * suave(10, -20, x), urca = suave(70, 48, Math.hypot(x - 55, z - 248 * -1 - 0) ) ;
+  const pen = suave(48, 30, Math.hypot((x - 55) * .8, z + 250)), nit = suave(230, 260, x) * suave(-60, -100, z);
+  let t = Math.max(oeste, sul, pen, nit) + ruido(x * 1.5, z * 1.5) * .08;
+  if (Math.abs(x) < 104 && z < -14 && z > -86) t = 0;   // aterro do aeroporto
+  if (z > -16) t = 0;                                    // margem do tabuleiro (já tem chão)
+  return t;
+}
+function altura(x, z) {
+  const t = terra(x, z); if (t <= .02) return -4;
+  let h = -4 + t * 6;                                    // praia e cidade baixa
+  const dc = Math.hypot(x - P.corc[0], (z - P.corc[1]) * 1.1);
+  h += 92 * Math.exp(-Math.pow(dc / 34, 1.6));          // Corcovado: pico agudo
+  const ser = Math.abs((x + 150) * .35 + (z + 330) * .94);  // serra da Tijuca atrás
+  h += t * (60 + 20 * ruido(x, z)) * Math.exp(-Math.pow(ser / 46, 2)) * suave(-60, -140, x);
+  h += t * 22 * suave(-230, -300, z) * (1 + .4 * ruido(x * .7, z * .7));
+  const dp = Math.hypot((x - P.pao[0]) * 1.25, z - P.pao[1]);
+  h += 108 * Math.pow(Math.max(0, 1 - Math.pow(dp / 26, 2)), .55); // Pão de Açúcar: domo de pedra
+  const du = Math.hypot(x - P.urca[0], (z - P.urca[1]) * 1.2);
+  h += 48 * Math.pow(Math.max(0, 1 - Math.pow(du / 30, 2)), .8);  // Morro da Urca
+  if (x > 220) h += t * (26 + 14 * ruido(x * .5, z * .5)) * suave(240, 300, x);   // morros de Niterói
+  return h + ruido(x * 2.2, z * 2.2) * 1.6 * t;
+}
+{
+  const W = 760, D = 640, N = 230, geo = new THREE.PlaneGeometry(W, D, N, N); geo.rotateX(-Math.PI / 2); geo.translate(20, 0, -290);
+  const pos = geo.attributes.position, cor = [], c = new THREE.Color();
+  for (let i = 0; i < pos.count; i++) { const x = pos.getX(i), z = pos.getZ(i); pos.setY(i, altura(x, z)); }
+  geo.computeVertexNormals(); const nor = geo.attributes.normal;
+  const rocha = new THREE.Color('#8f877b'), rocha2 = new THREE.Color('#6f685e'), mata = new THREE.Color('#2f6a30'), mata2 = new THREE.Color('#4f8d3d'), areia = new THREE.Color('#e6d6a8'), cidade = new THREE.Color('#a3a89b');
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), z = pos.getZ(i), y = pos.getY(i), inc = 1 - nor.getY(i), dp = Math.hypot((x - P.pao[0]) * 1.25, z - P.pao[1]);
+    if (y < .6) c.copy(areia);
+    else if (y < 3.5) c.copy(cidade).lerp(areia, .15);
+    else if ((inc > .78 && y > 60) || (dp < 24 && y > 22) || y > 118 || (inc > .82)) c.copy(rocha).lerp(rocha2, Math.abs(ruido(x * 3, z * 3)));
+    else c.copy(mata).lerp(mata2, .5 + .5 * ruido(x * 2.5, z * 2.5));
+    cor.push(c.r, c.g, c.b);
+  }
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(cor, 3));
+  const relevo = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95, flatShading: false })); relevo.receiveShadow = relevo.castShadow = true; cena.add(relevo);
+  P.cristoH = altura(P.corc[0], P.corc[1]);
+}
+// cidade nas partes baixas (Centro, Flamengo, Botafogo, Urca) e em Niterói
+for (let i = 0, n = 0; i < 1400 && n < 170; i++) {
+  const x = rnd(-360, 380), z = rnd(-560, -20), h = altura(x, z);
+  if (h < 1 || h > 4.5 || terra(x, z) < .7) continue;
+  if (Math.hypot(x - P.corc[0], z - P.corc[1]) < 70 || Math.hypot(x - P.pao[0], z - P.pao[1]) < 40 || Math.hypot(x - P.urca[0], z - P.urca[1]) < 36) continue;
+  const alto = x < -95 && z > -200 ? rnd(14, 46) : rnd(5, 18); predio(x, z, rnd(6, 11), rnd(6, 11), alto); n++;
+}
+// Cristo Redentor no topo do Corcovado: pedestal, túnica afinando, braços abertos e cabeça
+{
+  const ped = M('#ecebe4', { roughness: .65 }), g = new THREE.Group(); g.position.set(P.corc[0], P.cristoH - 1, P.corc[1]); g.rotation.y = .52; g.scale.setScalar(1.7); cena.add(g);
+  add(new THREE.BoxGeometry(6, 5, 6), M('#b9b3a6'), 0, 2.5, 0, g);                            // mirante
+  add(new THREE.CylinderGeometry(1.5, 1.8, 3, 8), ped, 0, 6.5, 0, g);
+  const tun = [[0, 0], [1.75, 0], [1.6, .6], [1.45, 3], [1.25, 6], [1.15, 7.4], [1.3, 9.2], [1.5, 10.6], [1.55, 11.4], [1.1, 12], [.55, 12.3], [0, 12.4]].map(v => new THREE.Vector2(v[0], v[1]));
+  add(new THREE.LatheGeometry(tun, 20), ped, 0, 8, 0, g).scale.z = .7;
+  add(new THREE.TorusGeometry(1.18, .14, 8, 24), ped, 0, 15.4, 0, g).rotation.x = Math.PI / 2;           // cordão na cintura
+  for (const s of [-1, 1]) {
+    const braco = add(new THREE.CylinderGeometry(.38, .62, 6.2, 12), ped, s * 4.4, 19.6, 0, g); braco.rotation.z = s * (Math.PI / 2 + .04);
+    add(new THREE.SphereGeometry(.42, 10, 8), ped, s * 7.6, 19.45, 0, g);                                      // mãos
+    add(new THREE.SphereGeometry(.8, 12, 10), ped, s * 1.35, 19.4, 0, g);                                      // ombros
+    const m = new THREE.Shape(); m.moveTo(0, 0); m.lineTo(s * 5.6, 0); m.lineTo(s * 1.2, -3.4); m.closePath();   // manga caindo do braço
+    const manga = add(new THREE.ExtrudeGeometry(m, { depth: .35, bevelEnabled: false }), ped, s * 1.4, 19.3, -.2, g);
+  }
+  add(new THREE.CylinderGeometry(.42, .5, .9, 10), ped, 0, 20.7, 0, g); const cab = add(new THREE.SphereGeometry(.85, 16, 12), ped, 0, 21.8, .05, g); cab.scale.set(.92, 1.08, .95);
+}
+// bondinho do Pão de Açúcar: cabos e cabine indo e voltando entre a Urca e o topo
+const topoU = new THREE.Vector3(P.urca[0], altura(P.urca[0], P.urca[1]) + 1.5, P.urca[1]), topoP = new THREE.Vector3(P.pao[0], altura(P.pao[0], P.pao[1]) + 1.5, P.pao[1]);
+for (const d of [-.8, .8]) cena.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([topoU.clone().add(new THREE.Vector3(0, 0, d)), topoP.clone().add(new THREE.Vector3(0, 0, d))]), new THREE.LineBasicMaterial({ color: '#2a2a2a' })));
+for (const v of [topoU, topoP]) add(new THREE.BoxGeometry(6, 3.5, 5), M('#d9d4c8'), v.x, v.y, v.z);
+var bondinho = add(new RoundedBoxGeometry(3.2, 2.4, 2.6, 2, .4), new THREE.MeshPhysicalMaterial({ color: '#d8312a', roughness: .3, clearcoat: 1 }), 0, 0, 0);
+// veleiros e barcas na baía
+for (let i = 0; i < 12; i++) { const x = rnd(-60, 220), z = rnd(-200, -100); if (terra(x, z) > .1) continue; const b = add(new RoundedBoxGeometry(rnd(3, 6), .9, rnd(1.4, 2.2), 2, .3), M(['#f4f4f2', '#2a6ea8', '#e2a51b'][i % 3]), x, .1, z); b.rotation.y = rnd(0, 3); add(new THREE.CylinderGeometry(.08, .08, 6, 6), M('#ddd'), x, 3.4, z); const v = add(new THREE.ConeGeometry(1.6, 5, 3), M('#fbfaf5'), x + .6, 3.6, z); v.scale.z = .1; }
+const pista = tex(1024, 64, (g, w, h) => { g.fillStyle = '#34383d'; g.fillRect(0, 0, w, h); g.fillStyle = '#f2f0ea'; for (let x = 60; x < w - 60; x += 40) g.fillRect(x, h / 2 - 2, 22, 4); g.fillRect(0, 4, w, 3); g.fillRect(0, h - 7, w, 3); for (const x0 of [6, w - 36]) for (let y = 12; y < h - 12; y += 8) g.fillRect(x0, y, 30, 4); });
+add(new THREE.BoxGeometry(170, .14, 9), M('#ffffff', { map: pista, roughness: .9 }), 0, .1, -62);
+add(new THREE.BoxGeometry(150, .12, 4), M('#43474c'), 0, .09, -53);
+for (const x of [-50, 0, 50]) add(new THREE.BoxGeometry(4, .12, 8), M('#43474c'), x, .09, -55);
+add(new THREE.BoxGeometry(84, .14, 16), M('#5a5e63'), 0, .1, -42);                                    // pátio das aeronaves
+for (let x = -84; x <= 84; x += 6) for (const z of [-66.8, -57.2]) add(new THREE.SphereGeometry(.18, 8, 6), new THREE.MeshStandardMaterial({ color: '#fff', emissive: '#ffd88a', emissiveIntensity: .8 }), x, .3, z);
+
+// ---------- terminal: bloco modernista branco, faixa de vidro, marquise e letreiro
+const term = new THREE.Group(); term.position.set(0, 0, -27); cena.add(term);
+add(new THREE.BoxGeometry(56, 8, 10), M('#efece4', { roughness: .7 }), 0, 4, 0, term);
+add(new THREE.BoxGeometry(54, 3.2, 10.2), M('#2e4256', { roughness: .08, metalness: .5 }), 0, 4.6, 0, term);
+for (let i = 0; i <= 18; i++) add(new THREE.BoxGeometry(.3, 3.2, .2), M('#efece4'), -27 + i * 3, 4.6, 5.15, term);
+add(new THREE.BoxGeometry(58, .6, 15), M('#d9d5cc'), 0, 8.3, 1.5, term);                               // laje
+add(new THREE.BoxGeometry(30, .4, 5), M('#d9d5cc'), 0, 3, 7.5, term);                                   // marquise da entrada
+for (const x of [-14, -7, 0, 7, 14]) add(new THREE.CylinderGeometry(.2, .2, 3, 8), M('#d9d5cc'), x, 1.5, 9.6, term);
+const placa = tex(1024, 128, (g, w, h) => { g.fillStyle = '#efece4'; g.fillRect(0, 0, w, h); g.fillStyle = '#1d3b6e'; g.font = '800 80px system-ui, Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('SANTOS DUMONT', w / 2, h / 2 + 4); });
+add(new THREE.BoxGeometry(23, 3, .4), M('#ffffff', { map: placa }), 0, 10.2, 7.5, term);
+// torre de controle
+const torre = new THREE.Group(); torre.position.set(34, 0, -30); cena.add(torre);
+add(new THREE.CylinderGeometry(1.6, 2.2, 20, 16), M('#e8e4da'), 0, 10, 0, torre);
+add(new THREE.CylinderGeometry(4, 3, 3.4, 12), new THREE.MeshPhysicalMaterial({ color: '#4d7ea8', roughness: .05, metalness: .3, clearcoat: 1 }), 0, 21.6, 0, torre);
+add(new THREE.CylinderGeometry(4.4, 4.4, .6, 12), M('#e8e4da'), 0, 23.5, 0, torre);
+add(new THREE.CylinderGeometry(.08, .08, 4, 6), M('#555'), 0, 25.8, 0, torre);
+const luzT = add(new THREE.SphereGeometry(.3, 10, 8), new THREE.MeshStandardMaterial({ color: '#ff3b30', emissive: '#ff2a20', emissiveIntensity: 1 }), 0, 27.9, 0, torre);
+
+// ---------- aviões: corpo, asas, cauda e motores
+const aviao = c => aviao3d(c, c === '#e2a51b' ? '#1f4fa8' : '#e2a51b');
+const cores = ['#d02a2a', '#1f4fa8', '#e2a51b', '#d02a2a'];
+[[-27, -47], [-9, -47], [9, -47], [27, -47]].forEach(([x, z], i) => { const a = aviao(cores[i]); a.position.set(x, 1.9, z); a.rotation.y = -Math.PI / 2; cena.add(a); });
+const decola = aviao('#1f4fa8'); cena.add(decola);
+add(new THREE.SphereGeometry(4.5, 12, 8), M(verdes[0]), -70, 1.5, -30).scale.y = .6;
+
+// ---------- postes, árvores do canteiro e semáforos
+for (let x = -96; x <= 96; x += 12) {
+  for (const z of [-13, 13]) { add(new THREE.CylinderGeometry(.12, .16, 7, 8), M('#2a2f38', { metalness: .6, roughness: .4 }), x, 3.5, z); const br = add(new THREE.BoxGeometry(2.4, .2, .3), M('#2a2f38'), x, 7, z - Math.sign(z) * 1); br.rotation.y = Math.PI / 2; add(new THREE.BoxGeometry(.8, .25, .5), new THREE.MeshStandardMaterial({ color: '#fff3cf', emissive: '#ffe4a0', emissiveIntensity: .5 }), x, 6.8, z - Math.sign(z) * 2.1); }
+  if (x % 24 === 0) { add(new THREE.CylinderGeometry(.18, .25, 3, 6), M('#5a4130'), x + 6, 1.6, 0); add(new THREE.IcosahedronGeometry(1.6, 1), M(verdes[(x / 24 + 8) % 4 | 0]), x + 6, 4, 0); }
+}
+
+// ---------- carros e ônibus andando nas faixas
+const carros = []; const coresC = ['#e8e6e1', '#1f2329', '#b7bcc2', '#c4302b', '#2c5aa0', '#f2c230'];
+for (let i = 0; i < 22; i++) {
+  const onibus = i % 7 === 0, faixa = (i % 3), sentido = i % 2 ? 1 : -1, z = sentido * (2.8 + faixa * 3.5);
+  const g = new THREE.Group(); cena.add(g);
+  const c = onibus ? M('#1f7a3f', { roughness: .4 }) : new THREE.MeshPhysicalMaterial({ color: coresC[i % 6], roughness: .3, clearcoat: 1 });
+  if (onibus) { add(new RoundedBoxGeometry(11, 3.2, 2.6, 2, .3), c, 0, 2, 0, g); add(new THREE.BoxGeometry(10.4, .9, 2.65), M('#1d2a33', { roughness: .1, metalness: .5 }), 0, 2.6, 0, g); }
+  else { add(new RoundedBoxGeometry(4.2, 1.1, 2, 2, .3), c, 0, .9, 0, g); add(new RoundedBoxGeometry(2.4, .8, 1.8, 2, .3), M('#1d2a33', { roughness: .1, metalness: .5 }), -.2, 1.7, 0, g); }
+  for (const [dx, dz] of [[-1.3, -1], [1.3, -1], [-1.3, 1], [1.3, 1]]) { const r = add(new THREE.CylinderGeometry(.42, .42, .3, 12), M('#151515'), dx * (onibus ? 3.2 : 1), .42, dz * (onibus ? 1.25 : .95), g); r.rotation.x = Math.PI / 2; }
+  g.userData = { v: sentido * rnd(6, 11), x: rnd(-100, 100) }; g.position.z = z; g.rotation.y = sentido > 0 ? 0 : Math.PI; carros.push(g);
+}
+
+// ---------- casas do tabuleiro em frente, com nome
+const corGrupo = '#8b7fe0';
+const nomes = ['Delegacia', 'Ipanema', 'Leblon', 'Notícia', 'Santos Dumont', 'Pedágio', 'Jardins'];
+const coresG = [null, '#3c7dc4', '#3c7dc4', null, null, null, '#d9434e'];
+nomes.forEach((nm, i) => {
+  const x = (i - 4) * 6.4, atual = i === 4;
+  const t = tex(256, 256, (g, w, h) => { g.fillStyle = atual ? '#fffdf3' : '#f3eee2'; g.fillRect(0, 0, w, h); if (coresG[i]) { g.fillStyle = coresG[i]; g.fillRect(0, 0, w, 54); } g.fillStyle = '#2a3140'; g.font = '700 30px system-ui'; g.textAlign = 'center'; const p = nm.split(' '); const a = p.slice(0, Math.ceil(p.length / 2)).join(' '), b = p.slice(Math.ceil(p.length / 2)).join(' '); g.fillText(a.toUpperCase(), 128, b ? 140 : 156); if (b) g.fillText(b.toUpperCase(), 128, 176); });
+  add(new RoundedBoxGeometry(6, .6, 6, 2, .12), [M('#e8e1d0'), M('#e8e1d0'), M('#ffffff', { map: t }), M('#e8e1d0'), M('#e8e1d0'), M('#e8e1d0')], x, .3, 24.5);
+});
+const brilho = add(new THREE.RingGeometry(2.6, 3.0, 48), new THREE.MeshBasicMaterial({ color: '#ffd54a', transparent: true, opacity: .9 }), 0, .62, 25.1); brilho.rotation.x = -Math.PI / 2;
+const perfil = [[0, 0], [1.25, 0], [1.25, .25], [1.05, .45], [.6, .7], [.42, 1.6], [.55, 2.1], [.3, 2.35], [.62, 2.75], [.66, 3.2], [.45, 3.7], [0, 3.85]].map(p => new THREE.Vector2(p[0], p[1]));
+const peao = add(new THREE.LatheGeometry(perfil, 40), new THREE.MeshPhysicalMaterial({ color: '#d63b32', roughness: .25, clearcoat: 1, clearcoatRoughness: .15 }), 0, .6, 25.1);
+
+// ---------- tabuleiro 2D (mini mapa)
+const NOMES = ['Partida','Congonhas','Notícia','Ibirapuera','Imposto','Guarulhos','Território do Calçado','Bauru Shopping','Delegacia','Parque Dom Pedro','Energia','Av. das Hortênsias','Viracopos','Ponte Hercílio Luz','Notícia','Vila Germânica','Feriado','Largo da Ordem','Surpresa','Jardim Botânico','Batel','Afonso Pena','Copacabana','Água','Vá p/ Delegacia','Ipanema','Leblon','Notícia','Galeão','Pedágio','Jardins','Av. Paulista'];
+const GRUPO2 = { 1: corGrupo, 3: corGrupo, 6: '#2fa38a', 7: '#2fa38a', 9: '#2fa38a', 11: '#e0784f', 13: '#e0784f', 15: '#e0784f', 17: '#3a8f4b', 19: '#3a8f4b', 20: '#3a8f4b', 22: '#3c7dc4', 25: '#3c7dc4', 26: '#3c7dc4', 30: '#d9434e', 31: '#d9434e' }; const GRUPO = GRUPO2;
+function desenha2d() {
+  const cv = document.getElementById('m2d'), g = cv.getContext('2d'), S = 560 / 9;
+  g.clearRect(0, 0, 560, 560);
+  const pos = i => i <= 8 ? [8 - i, 8] : i <= 16 ? [0, 8 - (i - 8)] : i <= 24 ? [i - 16, 0] : [8, i - 24];
+  NOMES.forEach((n, i) => {
+    const [x, y] = pos(i), px = x * S, py = y * S;
+    g.fillStyle = i === 28 ? '#fff6cc' : '#f7f4ec'; g.fillRect(px + 2, py + 2, S - 4, S - 4);
+    if (GRUPO[i]) { g.fillStyle = GRUPO[i]; g.fillRect(px + 2, py + 2, S - 4, 10); }
+    g.strokeStyle = i === 28 ? '#e0a400' : '#d7d2c4'; g.lineWidth = i === 28 ? 5 : 1.5; g.strokeRect(px + 2, py + 2, S - 4, S - 4);
+    g.fillStyle = '#2a3140'; g.font = '600 13px system-ui'; g.textAlign = 'center';
+    const w = n.split(' '), l1 = w.slice(0, Math.ceil(w.length / 2)).join(' '), l2 = w.slice(Math.ceil(w.length / 2)).join(' ');
+    g.fillText(l1, px + S / 2, py + S / 2 + (l2 ? 2 : 8)); if (l2) g.fillText(l2, px + S / 2, py + S / 2 + 18);
+  });
+  const [x, y] = pos(28); g.fillStyle = '#d63b32'; g.beginPath(); g.arc(x * S + S - 14, y * S + S - 14, 8, 0, 7); g.fill();
+  g.fillStyle = '#2a3140'; g.font = '700 26px system-ui'; g.fillText('Brasil em jogo', 280, 270); g.font = '400 16px system-ui'; g.fillText('você está aqui: Santos Dumont', 280, 300);
+}
+desenha2d();
+const b2d = document.getElementById('b2d'), bg = document.getElementById('bgira');
+b2d.onclick = () => { const on = !b2d.classList.contains('on'); b2d.classList.toggle('on', on); b2d.setAttribute('aria-pressed', on); document.getElementById('mapa').classList.toggle('on', on); };
+bg.onclick = () => { ctl.autoRotate = !ctl.autoRotate; bg.classList.toggle('on', ctl.autoRotate); bg.setAttribute('aria-pressed', ctl.autoRotate); };
+if (matchMedia('(prefers-reduced-motion: reduce)').matches) { ctl.autoRotate = false; bg.classList.remove('on'); bg.setAttribute('aria-pressed', false); }
+
+addEventListener('resize', () => { cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); R.setSize(innerWidth, innerHeight); });
+const rel = new THREE.Clock();
+R.setAnimationLoop(() => {
+  const t = rel.getElapsedTime();
+  peao.position.y = .6 + Math.abs(Math.sin(t * 2.2)) * .6; peao.rotation.y = t * .6;
+  brilho.material.opacity = .6 + Math.sin(t * 3) * .3; { const c = (t % 14) / 14, x = -80 + c * 200, sobe = Math.max(0, x + 10) ; decola.position.set(x, 1.9 + sobe * sobe * .004, -62); decola.rotation.set(0, 0, Math.min(.25, sobe * .006)); luzT.material.emissiveIntensity = (t % 1.2) < .6 ? 1.2 : .1; const b = (Math.sin(t * .3) + 1) / 2; bondinho.position.copy(topoU).lerp(topoP, b); bondinho.position.y -= 2.2; } const dt = Math.min(.05, t - (rel.u || t)); rel.u = t; carros.forEach(c => { c.userData.x += c.userData.v * dt; if (c.userData.x > 100) c.userData.x = -100; if (c.userData.x < -100) c.userData.x = 100; c.position.x = c.userData.x; });
+  ctl.update(); R.render(cena, cam);
+});
+</script>
+</body>
+</html>

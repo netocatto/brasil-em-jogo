@@ -25,9 +25,9 @@
     var h, chave = v.e + v.n + v.minha;
     if (chave !== era) { era = chave; if (v.minha && v.f === 'rolar') vibra([60, 60, 60]); }
     if (v.e === 'sala') {
-      h = '<h1>' + (v.adm ? 'Você comanda a partida' : 'Você entrou!') + '</h1><div class="gente">' + v.js.map(function (j) { return '<span><i style="background:' + j.cor + '"></i>' + esc(j.nm) + '</span>'; }).join('') + '</div><p id="rede" role="status"></p>';
+      h = '<h1>' + (v.adm ? 'Você comanda a partida' : 'Você entrou!') + '</h1><div class="gente">' + v.js.map(function (j) { return '<span><i style="background:' + j.cor + '"></i>' + (j.bot ? '🤖 ' : '') + esc(j.nm) + '</span>'; }).join('') + '</div><p id="rede" role="status"></p>';
       h += '<p class="rot">Cor do seu peão</p><div class="cores">' + R.CORES.map(function (c) { return '<button type="button" data-a="cor" data-v="' + c[1] + '" aria-label="' + c[0] + '" aria-pressed="' + (c[1] === v.cor) + '" style="background:' + c[1] + '"' + (v.ocup.indexOf(c[1]) >= 0 ? ' disabled' : '') + '></button>'; }).join('') + '</div>';
-      if (v.adm) h += '<p class="rot">Tempo da partida</p><div class="modos" role="group" aria-label="Tempo da partida">' + [30, 45, 60, 90].map(function (m) { return '<button data-a="min" data-v="' + m + '" aria-pressed="' + (v.min === m) + '">' + m + ' min</button>'; }).join('') + '</div><button data-a="comeca"' + (v.js.length < 2 ? ' disabled' : '') + '>' + (v.js.length < 2 ? 'Precisa de 2 jogadores' : 'Começar a partida') + '</button><button class="leve" data-a="menu">Voltar ao menu na TV</button>';
+      if (v.adm) h += '<p class="rot">Tempo da partida</p><div class="modos" role="group" aria-label="Tempo da partida">' + [30, 45, 60, 90].map(function (m) { return '<button data-a="min" data-v="' + m + '" aria-pressed="' + (v.min === m) + '">' + m + ' min</button>'; }).join('') + '</div><p class="rot">Robôs na mesa</p><div class="modos" style="grid-template-columns:1fr 1fr"><button data-a="bot" data-v="mais"' + (v.js.length >= 6 ? ' disabled' : '') + '>+ Robô</button><button data-a="bot" data-v="menos"' + (v.js.some(function (j) { return j.bot; }) ? '' : ' disabled') + '>− Robô</button></div><button class="leve" data-a="vis" aria-pressed="' + (v.vis ? 'true' : 'false') + '">Mostrar os lugares em 3D: ' + (v.vis ? 'sim' : 'não') + '</button><button data-a="comeca"' + (v.js.length < 2 ? ' disabled' : '') + '>' + (v.js.length < 2 ? 'Precisa de 2 jogadores (ou ponha um robô)' : 'Começar a partida') + '</button><button class="leve" data-a="menu">Voltar ao menu na TV</button>';
       else h += '<p class="status">' + esc(v.quem) + ' começa a partida. Olhe para a TV.</p>';
       h += '<button class="leve" data-a="troca">Trocar nome</button>';
     } else if (v.e === 'fim' || v.fim) {
@@ -44,7 +44,7 @@
       else h += '<div class="cart"><p class="vez">Andando…</p></div>';
       if (v.props && v.props.length) h += '<p class="rot">Seus lugares</p><div class="cart"><ul class="lista">' + v.props.map(function (p) { return '<li><em style="background:' + p.cor + '"></em><span>' + esc(p.nm) + '<small>' + (p.h === 5 ? 'hotel' : p.h ? p.h + (p.h > 1 ? ' casas' : ' casa') : 'sem construção') + ' · aluguel ' + rs(p.alug) + '</small></span>' + (p.pode && v.minha && (v.f === 'rolar' || v.f === 'fim') ? '<button data-a="constroi" data-v="' + p.i + '">Construir ' + rs(p.custo) + '</button>' : '') + '</li>'; }).join('') + '</ul></div>';
       else h += '<p class="status">Você ainda não tem lugares. Compre quando parar num que esteja à venda.</p>';
-      if (v.adm) h += '<button class="leve" data-a="encerra">Encerrar a partida agora</button>';
+      if (v.adm) h += '<button class="leve" data-a="vis">Lugares em 3D: ' + (v.vis ? 'ligado' : 'desligado') + '</button><button class="leve" data-a="encerra">Encerrar a partida agora</button>';
     }
     if (h !== tela) { var y = scrollY; tela = h; app.innerHTML = h; scrollTo(0, y); }
   }

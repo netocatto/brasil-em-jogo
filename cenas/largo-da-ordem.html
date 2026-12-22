@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Conceito: Largo da Ordem no tabuleiro</title>
+</head>
+<body>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import { monta } from './base.js';
+// Largo da Ordem
+const C = monta({ i: 17, local: 'Curitiba', preco: 1800, desc: 'O centro histórico de Curitiba: a Igreja da Ordem, o casario colonial colorido, o Bebedouro e a feirinha de domingo no chão de pedra.', chao: '#8c9a80', ceu: ['#6f9fcc', '#e6edf0'], alvo: [0, 6, -30] });
+const { THREE, add, grupo, M, tex, rnd, telhado, araucaria, arvore, pessoa, poste, placa, cada } = C;
+// calçamento de pedra irregular (petit-pavé)
+const pedra = tex(512, 512, (g, w, h) => { g.fillStyle = '#9b9183'; g.fillRect(0, 0, w, h); for (let k = 0; k < 900; k++) { const x = Math.random() * w, y = Math.random() * h, r = 6 + Math.random() * 9; g.fillStyle = `hsl(${30 + Math.random() * 15},${8 + Math.random() * 8}%,${48 + Math.random() * 18}%)`; g.beginPath(); g.ellipse(x, y, r, r * .8, Math.random() * 3, 0, 7); g.fill(); } });
+pedra.wrapS = pedra.wrapT = THREE.RepeatWrapping; pedra.repeat.set(14, 9);
+add(new THREE.BoxGeometry(150, .12, 90), M('#fff', { map: pedra, roughness: .95 }), 0, .04, -30);
+// Igreja da Ordem Terceira: nave branca, frontão com volutas e a torre com cúpula
+const branco = M('#f7f4ec', { roughness: .6 }), azul = M('#2f5d93', { roughness: .4 }), pedraM = M('#b8ad9a');
+const ig = grupo(-14, 0, -50);
+add(new THREE.BoxGeometry(14, 11, 26), branco, 0, 5.5, 0, ig); telhado(0, 11, 0, 14, 26, 5, '#8b4a30', 0, ig);
+add(new THREE.BoxGeometry(15, .6, .6), pedraM, 0, 11, 13.1, ig);
+const fr = new THREE.Shape(); fr.moveTo(-7, 0); fr.bezierCurveTo(-7, 2.5, -4, 2.5, -3, 4.5); fr.lineTo(0, 7); fr.lineTo(3, 4.5); fr.bezierCurveTo(4, 2.5, 7, 2.5, 7, 0); fr.closePath();
+add(new THREE.ExtrudeGeometry(fr, { depth: .8, bevelEnabled: false }), branco, 0, 11.2, 12.5, ig); add(new THREE.BoxGeometry(.3, 1.6, .3), pedraM, 0, 18.8, 13); add(new THREE.BoxGeometry(1, .3, .3), pedraM, 0, 19.1, 13, ig);
+add(new THREE.BoxGeometry(2.6, 4.6, .3), azul, 0, 2.3, 13.1, ig); add(new THREE.CylinderGeometry(1.3, 1.3, .3, 20, 1, false, 0, Math.PI), azul, 0, 4.6, 13.1, ig).rotation.x = Math.PI / 2;
+for (const x of [-4.5, 4.5]) { add(new THREE.BoxGeometry(1.6, 2.6, .3), azul, x, 7, 13.1, ig); add(new THREE.BoxGeometry(2, .3, .5), pedraM, x, 5.6, 13.2, ig); }
+for (const x of [-6.8, 6.8]) add(new THREE.BoxGeometry(.8, 11, .8), pedraM, x, 5.5, 13, ig);
+const torre = grupo(-25, 0, -38);
+add(new THREE.BoxGeometry(6, 20, 6), branco, 0, 10, 0, torre); for (const y of [7, 14, 20]) add(new THREE.BoxGeometry(6.5, .5, 6.5), pedraM, 0, y, 0, torre);
+for (const [x, z] of [[0, 3.05], [3.05, 0], [-3.05, 0], [0, -3.05]]) { const a = add(new THREE.BoxGeometry(x ? .3 : 2, 3.2, x ? 2 : .3), M('#2b2f36'), x, 17, z, torre); }
+add(new THREE.CylinderGeometry(.7, .7, 1.2, 12), M('#b88a3a', { metalness: .6, roughness: .35 }), 0, 16.6, 0, torre);
+add(new THREE.BoxGeometry(5, 2.5, 5), branco, 0, 21.6, 0, torre); add(new THREE.SphereGeometry(2.8, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), M('#8b4a30'), 0, 22.8, 0, torre);
+add(new THREE.CylinderGeometry(.08, .08, 2.2, 6), M('#2b2f36'), 0, 26.6, 0, torre); add(new THREE.BoxGeometry(1, .12, .12), M('#2b2f36'), 0, 27, 0, torre);
+add(new THREE.CircleGeometry(1.1, 24), M('#fbfaf5'), 0, 12, 3.06, torre); add(new THREE.BoxGeometry(.1, .8, .02), M('#222'), 0, 12.3, 3.1, torre);
+// casario colonial colorido com janelas de bandeira e portas altas
+const cores = ['#e7b84a', '#d9725a', '#6fa0c8', '#8fbf7a', '#e9d6b0', '#c56b8a', '#f2e6c8'];
+function sobrado(x, z, w, h, cor, ry = 0) {
+  const g = grupo(x, 0, z, ry); add(new THREE.BoxGeometry(w, h, 10), M(cor, { roughness: .8 }), 0, h / 2, 0, g); telhado(0, h, 0, w, 10, 3, '#8a4630', Math.PI / 2, g).rotation.y = Math.PI / 2 * 0;
+  add(new THREE.BoxGeometry(w + .4, .5, 10.4), M('#f4efe4'), 0, h - .25, 0, g); add(new THREE.BoxGeometry(w + .2, .8, 10.2), M('#f4efe4'), 0, .4, 0, g);
+  const n = Math.max(2, Math.round(w / 3)); for (let k = 0; k < n; k++) { const xx = -w / 2 + (k + .5) * w / n;
+    add(new THREE.BoxGeometry(1.3, 2.6, .12), M(k === (n >> 1) ? '#5a3a24' : '#2f5d93'), xx, k === (n >> 1) ? 1.9 : 2.5, 5.05, g); add(new THREE.BoxGeometry(1.7, 3, .08), M('#fbfaf5'), xx, k === (n >> 1) ? 2 : 2.5, 5.02, g);
+    if (h > 8) { add(new THREE.BoxGeometry(1.2, 2.2, .12), M('#2f5d93'), xx, h - 3.4, 5.05, g); add(new THREE.BoxGeometry(1.6, .15, .9), M('#2b2f36'), xx, h - 4.5, 5.4, g); for (let j = -2; j <= 2; j++) add(new THREE.BoxGeometry(.05, .8, .05), M('#2b2f36'), xx + j * .35, h - 4.1, 5.8, g); } }
+  return g;
+}
+let xx = -2; let k = 0; while (xx < 60) { const w = rnd(7, 11), h = rnd(0, 1) > .5 ? rnd(9, 11) : rnd(6, 7); sobrado(xx + w / 2, -44, w, h, cores[k % 7]); xx += w + .3; k++; }
+xx = -60; k = 3; while (xx < -32) { const w = rnd(7, 10); sobrado(xx + w / 2, -44, w, rnd(6, 10), cores[k % 7]); xx += w + .3; k++; }
+for (let j = 0; j < 4; j++) sobrado(48, -30 + j * 10.3 - 4, 10, 7 + (j % 2) * 3, cores[(j + 2) % 7], -Math.PI / 2);
+// Bebedouro: chafariz de pedra com a cabeça de cavalo
+const bb = grupo(16, 0, -26);
+add(new THREE.CylinderGeometry(3.4, 3.8, 1, 8), pedraM, 0, .5, 0, bb); add(new THREE.CylinderGeometry(3, 3, .2, 8), M('#4f93b8', { roughness: .1 }), 0, .95, 0, bb);
+add(new THREE.BoxGeometry(1.4, 4, 1.4), pedraM, 0, 2.6, 0, bb); add(new THREE.ConeGeometry(1, 1.2, 4), pedraM, 0, 5.2, 0, bb).rotation.y = Math.PI / 4;
+const cav = grupo(0, 3.4, .8, 0, bb); add(new THREE.BoxGeometry(.6, .7, 1.2), M('#6f6a62', { metalness: .4 }), 0, 0, .4, cav); add(new THREE.ConeGeometry(.12, .35, 6), M('#6f6a62'), -.18, .5, 0, cav); add(new THREE.ConeGeometry(.12, .35, 6), M('#6f6a62'), .18, .5, 0, cav);
+const jato = add(new THREE.CylinderGeometry(.06, .1, 2.4, 6), new THREE.MeshStandardMaterial({ color: '#dff3ff', transparent: true, opacity: .7 }), 0, 2.2, 2.2, bb); jato.rotation.x = .5; jato.castShadow = false;
+// feirinha: barracas com lona listrada
+const lonas = ['#c8231f', '#1f5fa8', '#1f8a3a', '#e2a51b', '#7a3f8c'];
+for (let j = 0; j < 12; j++) { const fx = -10 + (j % 6) * 7, fz = -18 - Math.floor(j / 6) * 8, g = grupo(fx, 0, fz, 0);
+  const lt = tex(128, 32, (c, w, h) => { for (let s = 0; s < w; s += 16) { c.fillStyle = s % 32 ? '#fff' : lonas[j % 5]; c.fillRect(s, 0, 16, h); } });
+  for (const [a, b] of [[-2.4, -1.6], [2.4, -1.6], [-2.4, 1.6], [2.4, 1.6]]) add(new THREE.CylinderGeometry(.06, .06, 2.6, 6), M('#ccc'), a, 1.3, b, g);
+  const tp = add(new THREE.ConeGeometry(3.6, 1.2, 4, 1, true), M('#fff', { map: lt, side: THREE.DoubleSide }), 0, 3.1, 0, g); tp.rotation.y = Math.PI / 4; tp.scale.set(1, 1, .7);
+  add(new THREE.BoxGeometry(4.4, .15, 2.4), M('#8a6a48'), 0, 1.1, 0, g); for (let q = 0; q < 6; q++) add(new THREE.BoxGeometry(.5, .35, .5), M(['#e9b44c', '#c8231f', '#5b8a3a', '#d9725a', '#3c7dc4', '#f2efe6'][q]), -1.8 + q * .72, 1.35, rnd(-.6, .6), g);
+  pessoa(fx + rnd(-2, 2), fz + 2.6); }
+for (let j = 0; j < 30; j++) pessoa(rnd(-40, 40), rnd(-36, -8));
+// lampiões de ferro, araucárias e o morro da cidade ao fundo
+for (let x = -50; x <= 50; x += 10) { add(new THREE.CylinderGeometry(.1, .14, 4.6, 8), M('#1e2328', { metalness: .6 }), x, 2.3, -6); add(new THREE.BoxGeometry(.6, .8, .6), M('#fff3c4', { emissive: '#ffd86b', emissiveIntensity: .4 }), x, 4.9, -6); add(new THREE.ConeGeometry(.5, .4, 4), M('#1e2328'), x, 5.5, -6).rotation.y = Math.PI / 4; }
+for (let j = 0; j < 14; j++) araucaria(rnd(-90, 90), rnd(-95, -70), rnd(14, 22));
+for (let j = 0; j < 10; j++) arvore(rnd(-70, 70), rnd(-66, -58), rnd(6, 9));
+for (let j = 0; j < 20; j++) { const w = rnd(8, 14), h = rnd(14, 40); add(new THREE.BoxGeometry(w, h, w), M(['#cfc8bb', '#b9c0c6', '#a8a196', '#d9d2c4'][j % 4], { roughness: .7 }), rnd(-110, 110), h / 2, rnd(-130, -100)); }
+cada(t => { jato.scale.y = 1 + Math.sin(t * 8) * .08; });
+
+</script>
+</body>
+</html>

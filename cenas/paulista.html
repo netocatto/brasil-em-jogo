@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Conceito: Avenida Paulista no tabuleiro</title>
+</head>
+<body>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import { monta } from './premium.js';
+// Avenida Paulista
+const C = monta({ i: 31, local: 'São Paulo', preco: 3500, desc: 'O coração de São Paulo: o MASP suspenso nas vigas vermelhas com o vão livre cheio de gente, a FIESP com a fachada de LED, o Parque Trianon, os helipontos e as antenas listradas.', cam: [34, 30, 58], alvo: [0, 12, -30], azimute: 325, sombra: 110, foco: [0, 0, -20], maxD: 150 });
+const { luzRua, THREE, add, grupo, M, MF, tex, canvas, normalDe, rnd, pick, T, concreto, caixa, uvMetros, fachada, predio, arvore, transito, pessoa, poste, placa, emite, cidadeLonge, cada, naHora, RoundedBoxGeometry } = C;
+
+// ================= ruas: asfalto com faixas, canteiro com ciclovia, calçadas da Paulista
+const faixasT = tex(1024, 512, (g, w, h) => { g.clearRect(0, 0, w, h); g.fillStyle = 'rgba(240,238,230,.9)'; for (const y of [h / 3, h * 2 / 3]) for (let x = 0; x < w; x += 128) g.fillRect(x, y - 3, 70, 6); g.fillRect(0, 6, w, 6); g.fillRect(0, h - 12, w, 6); }, { rep: [12, 1] });
+const asf = T.asfalto.map.clone(), asfN = T.asfalto.normalMap.clone(); [asf, asfN].forEach(t => { t.needsUpdate = true; t.repeat.set(40, 3); });
+for (const z of [-6.5, 6.5]) { add(new THREE.PlaneGeometry(260, 11), M('#ffffff', { map: asf, normalMap: asfN, roughness: .9 }), 0, .02, z).rotation.x = -Math.PI / 2; const fx = add(new THREE.PlaneGeometry(260, 11), new THREE.MeshStandardMaterial({ map: faixasT, transparent: true, roughness: .6, depthWrite: false }), 0, .035, z); fx.rotation.x = -Math.PI / 2; fx.receiveShadow = true; fx.castShadow = false; }
+add(caixa(260, .3, 2), concreto('#cfcac0'), 0, 0, 0);                                                 // meio-fio do canteiro
+add(new THREE.PlaneGeometry(260, 1.6), M('#b03a2e', { roughness: .7 }), 0, .32, 0).rotation.x = -Math.PI / 2;   // ciclovia vermelha
+for (let x = -126; x <= 126; x += 3) add(new THREE.BoxGeometry(.12, .02, .1), M('#f2f0ea'), x, .33, 0);
+const calc = T.calcada('#b9b5ad', '#a19d95', 64); [calc.map, calc.normalMap].forEach(t => t.repeat.set(70, 2));
+for (const z of [-15, 15]) { add(new THREE.BoxGeometry(260, .3, 8), M('#fff', { map: calc.map, normalMap: calc.normalMap, roughness: .85 }), 0, .15, z); add(caixa(260, .32, .35), concreto('#d8d4ca'), 0, 0, z - Math.sign(z) * 4); }
+// faixas de pedestre na frente do MASP
+const zebra = tex(256, 256, (g, w, h) => { g.clearRect(0, 0, w, h); g.fillStyle = 'rgba(245,243,236,.95)'; for (let x = 0; x < w; x += 42) g.fillRect(x, 0, 24, h); });
+for (const x of [-26, 26]) { const zb = add(new THREE.PlaneGeometry(5, 22), new THREE.MeshStandardMaterial({ map: zebra, transparent: true, depthWrite: false }), x, .04, 0); zb.rotation.x = -Math.PI / 2; zb.castShadow = false; }
+transito([[-2.8, -1], [-6.4, -1], [-10, -1], [2.8, 1], [6.4, 1], [10, 1]], 34, 130, { onibus: ['#1f6fb2', '#2f7d4a', '#c0392b', '#e0a33a'] });
+
+// ================= MASP: caixa de vidro escuro suspensa por quatro pilares e duas vigas vermelhas, vão livre embaixo
+const vermelho = MF('#a8120c', { roughness: .45, clearcoat: .3, normalMap: T.concreto.normalMap, normalScale: new THREE.Vector2(.25, .25) });
+emite(vermelho, 0, .18); vermelho.emissive = new THREE.Color('#ff3a20');
+const concM = concreto('#b9b5ac'), concClaro = concreto('#d4d0c6');
+const masp = grupo(0, 0, -36);
+const piso = T.calcada('#9c988f', '#8e8a82', 128); [piso.map, piso.normalMap].forEach(t => t.repeat.set(6, 3));
+add(new THREE.BoxGeometry(56, .4, 30), M('#fff', { map: piso.map, normalMap: piso.normalMap, roughness: .8 }), 0, .2, 0, masp);       // belvedere
+const L = 44, Wd = 15, y0 = 8.4, alt = 9;
+// vidro da caixa: caixilhos pretos verticais, reflexo forte
+const vidroMasp = tex(512, 256, (g, w, h) => { g.fillStyle = '#1a2026'; g.fillRect(0, 0, w, h); for (let x = 0; x < w; x += 16) { g.fillStyle = '#2b3640'; g.fillRect(x + 2, 4, 12, h - 8); g.fillStyle = 'rgba(255,255,255,.03)'; g.fillRect(x + 2, 4, 6, h - 8); } g.fillStyle = '#0e1114'; g.fillRect(0, h / 2 - 3, w, 6); });
+const vm = new THREE.MeshStandardMaterial({ map: vidroMasp, roughness: .06, metalness: .85, envMapIntensity: 1.4, emissive: '#ffe2b0', emissiveIntensity: 0, emissiveMap: tex(512, 256, (g, w, h) => { g.fillStyle = '#000'; g.fillRect(0, 0, w, h); g.fillStyle = '#7a6a50'; for (let x = 0; x < w; x += 16) if (Math.random() < .7) g.fillRect(x + 2, 6, 12, h / 2 - 10); }) });
+emite(vm, 0, 1.3);
+add(new THREE.BoxGeometry(L, alt - 1.2, Wd), [vm, vm, concM, concM, vm, vm], 0, y0 + alt / 2, 0, masp);
+add(caixa(L + .6, .7, Wd + .6), concM, 0, y0, 0, masp); add(caixa(L + .6, .7, Wd + .6), concM, 0, y0 + alt - .7, 0, masp);
+for (let k = 0; k <= 22; k++) for (const s of [-1, 1]) add(new THREE.BoxGeometry(.18, alt - 1.2, .2), M('#0d0f12', { roughness: .4 }), -L / 2 + k * L / 22, y0 + alt / 2, s * (Wd / 2 + .05), masp);
+// pilares e vigas vermelhas (as vigas correm ao longo do prédio, por cima e por baixo da caixa)
+for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(caixa(2.2, y0 + alt + 2.2, 2.8, 4, 4), vermelho, sx * (L / 2 + 1.3), 0, sz * (Wd / 2 - .2), masp);
+for (const sz of [-1, 1]) { add(caixa(L + 5, 2.3, 2.8, 4, 4), vermelho, 0, y0 + alt - .1, sz * (Wd / 2 - .2), masp); add(caixa(L + 5, 1.6, 2.6, 4, 4), vermelho, 0, y0 - 1.3, sz * (Wd / 2 - .2), masp); }
+for (const sx of [-1, 1]) add(caixa(2.2, 1.6, Wd + 2.4, 4, 4), vermelho, sx * (L / 2 + 1.3), y0 + alt + .6, 0, masp);
+// escada e o bloco enterrado (entrada) e a gente no vão livre
+add(caixa(10, 3, 5), concClaro, -14, .4, 4, masp); add(caixa(9, .2, 4.4), new THREE.MeshStandardMaterial({ color: '#2b3540', roughness: .08, metalness: .8 }), -14, 3.4, 4, masp);
+for (let k = 0; k < 70; k++) pessoa(rnd(-24, 24), -36 + rnd(-10, 12));
+// feirinha de domingo no vão livre: barracas brancas
+for (let k = 0; k < 8; k++) { const g = grupo(-17 + k * 5, 0, 4, 0, masp); for (const [a, b] of [[-1.8, -1.4], [1.8, -1.4], [-1.8, 1.4], [1.8, 1.4]]) add(new THREE.CylinderGeometry(.05, .05, 2.6, 6), M('#ddd', { metalness: .6 }), a, 1.7, b, g); const tp = add(new THREE.ConeGeometry(2.9, .9, 4, 1, true), M('#f4f2ec', { side: THREE.DoubleSide, roughness: .9 }), 0, 3.4, 0, g); tp.rotation.y = Math.PI / 4; add(caixa(3.4, .12, 2), M('#8a6a48'), 0, 1.2, 0, g); }
+
+// ================= FIESP: tronco de pirâmide escuro com a fachada de LED que muda de desenho
+const fg = new THREE.BoxGeometry(24, 62, 18, 1, 1, 1), pos = fg.attributes.position;
+for (let i = 0; i < pos.count; i++) if (pos.getY(i) > 0) pos.setX(i, pos.getX(i) * .32);
+fg.translate(0, 31, 0); fg.computeVertexNormals();
+const led = document.createElement('canvas'); led.width = 256; led.height = 512; const lg = led.getContext('2d'), ledT = new THREE.CanvasTexture(led); ledT.colorSpace = THREE.SRGBColorSpace;
+const CX = 22, CY = 52, natal = new Date().getMonth() === 11;
+const MODOS = [
+  (x, y, t) => `hsl(${(x * 9.6 + y * 6.4 + t * 60) % 360},85%,${45 + 15 * Math.sin((x + y) / 2.5 + t * 2)}%)`,
+  (x, y) => { const u = (x + .5) / CX - .5, v = (y + .5) / CY - .62, r = Math.hypot(u * 1.6, v * 2.2); if (r < .27) return Math.abs(v * 2.2 + u * .5 - .02) < .035 ? '#f5f5f0' : '#1f3f9a'; return Math.abs(u) * 2 + Math.abs(v) * 2.5 < .9 ? '#f6cd1a' : '#109a48'; },
+  (x, y, t) => { const u = x - (CX - 1) / 2, v = y; if (v < 5 && v > 1 && Math.abs(u) < 1.8 - (4 - v) * .45) return '#ffd84a'; const tier = Math.floor((v - 5) / 10), larg = 2 + ((v - 5) % 10) * .75 + tier * 1.6; if (v >= 5 && v < 42 && Math.abs(u) < larg) return (x * 7 + y * 13) % 11 === 0 ? ['#ff3b30', '#ffd84a', '#4fc3ff', '#ff7ad9'][(x + y + Math.floor(t * 3)) % 4] : '#1f8a3a'; if (v >= 42 && v < 47 && Math.abs(u) < 1.5) return '#7a4a26'; return (x * 31 + y * 17) % 29 === 0 && Math.sin(t * 4 + x) > 0 ? '#ffffff' : '#0d1a33'; },
+  (x, y) => { const cx = x < 7 ? 0 : x < 17 ? 1 : 2, cy = y < 14 ? 0 : y < 27 ? 1 : y < 41 ? 2 : 3; if (x === 7 || x === 17 || y === 14 || y === 27 || y === 41) return '#111'; return [['#e02b2b', '#f5f2e8', '#f5f2e8'], ['#f5f2e8', '#1d4fb5', '#f5f2e8'], ['#f5f2e8', '#f5f2e8', '#f6cd1a'], ['#1d4fb5', '#f5f2e8', '#e02b2b']][cy][cx]; },
+  (x, y, t) => { const d = Math.hypot((x % 4) - 1.5, (y % 4) - 1.5); return d < 1.3 + .4 * Math.sin(t * 2 + y / 3) ? ['#ff4f8b', '#ffd23f', '#3fd2ff'][Math.floor(y / 4) % 3] : '#fff4e0'; },
+  (x, y, t) => Math.sin(x * .9 + Math.sin(y * .35 + t) * 3) > 0 ? '#111' : '#f5f5f5'
+];
+const ordem = natal ? [2, 0, 2, 1, 2, 3, 2, 4, 2, 5] : [0, 1, 3, 4, 5];
+function pintaLed(t) { const m = MODOS[ordem[Math.floor(t / 10) % ordem.length]], sx = 256 / CX, sy = 512 / CY; lg.fillStyle = '#05070a'; lg.fillRect(0, 0, 256, 512); for (let y = 0; y < CY; y++) for (let x = 0; x < CX; x++) { lg.fillStyle = m(x, CY - 1 - y, t); lg.fillRect(x * sx + 1, (CY - 1 - y) * sy + 1, sx - 2, sy - 2); } ledT.needsUpdate = true; }
+pintaLed(0);
+const latF = fachada('vidro', '#1c2530', '#0f1318', 3), frenteF = new THREE.MeshStandardMaterial({ color: '#0a0c10', emissive: '#ffffff', emissiveMap: ledT, emissiveIntensity: 1.1, roughness: .25, metalness: .3 });
+const ledI = emite(frenteF, 1.1, 1.6);
+const fiesp = grupo(46, 0, -36);
+add(fg, [latF, latF, concM, concM, frenteF, latF], 0, 5, 0, fiesp);
+add(caixa(28, 5, 22, 4, 4), new THREE.MeshStandardMaterial({ color: '#2a333d', roughness: .1, metalness: .8 }), 0, 0, 0, fiesp);
+add(caixa(30, .6, 24), concClaro, 0, 5, 0, fiesp);
+const letras = tex(512, 640, (g, w, h) => { g.clearRect(0, 0, w, h); g.font = '500 112px "Futura","Century Gothic","Avenir Next",system-ui,sans-serif'; g.textBaseline = 'top';
+  ['FIESP', 'CIESP', 'SESI', 'SENAI'].forEach((s, i) => { const y = 20 + i * 150, x = 20 + i * 14; g.fillStyle = 'rgba(0,0,0,.55)'; g.fillText(s, x + 7, y + 9); g.fillStyle = '#5d636b'; g.fillText(s, x + 3, y + 4); const gr = g.createLinearGradient(0, y, 0, y + 110); gr.addColorStop(0, '#f4f6f8'); gr.addColorStop(.45, '#b9bfc6'); gr.addColorStop(.55, '#d9dde1'); gr.addColorStop(1, '#8d939a'); g.fillStyle = gr; g.fillText(s, x, y); }); });
+const pl = add(new THREE.PlaneGeometry(7.4, 9.3), new THREE.MeshStandardMaterial({ map: letras, transparent: true, alphaTest: .05, metalness: .6, roughness: .3 }), -6, 10.8, 11.05, fiesp); pl.castShadow = false;
+cada(t => { if ((cada.k = (cada.k || 0) + 1) % 5 === 0) pintaLed(t); });
+
+// ================= Parque Trianon: mata densa, grade de ferro e entrada
+const tri = grupo(-46, 0, -38);
+add(new THREE.BoxGeometry(40, .5, 30), M('#3f5f2e', { roughness: 1 }), 0, .25, 0, tri);
+for (let k = 0; k < 60; k++) arvore(-46 + rnd(-18, 18), -38 + rnd(-13, 13), rnd(10, 18), rnd() < .12 ? 'flor' : 'copa');
+for (let k = 0; k < 6; k++) arvore(-46 + rnd(-18, 18), -38 + rnd(-13, 13), rnd(14, 20), 'palmeira');
+for (let x = -20; x <= 20; x += .7) add(new THREE.BoxGeometry(.06, 2.2, .06), M('#1d2a20', { metalness: .6 }), x, 1.4, 15, tri);
+add(new THREE.BoxGeometry(40, .1, .1), M('#1d2a20', { metalness: .6 }), 0, 2.5, 15, tri);
+add(new THREE.BoxGeometry(6, 3.4, .6), concClaro, 0, 1.7, 15.5, tri); add(new THREE.BoxGeometry(5, .8, .1), M('#fff', { map: placa('PARQUE TRIANON', { fundo: '#2f5a3a', cor: '#f2efe6', tam: 110 }) }), 0, 3, 15.85, tri);
+
+// ================= prédios dos dois lados (com as torres e helipontos)
+for (let x = -130; x < 130;) { const w = rnd(12, 18); if (x > -70 && x < 64) { x = 64; continue; } predio(x + w / 2, -32 - rnd(0, 6), w, rnd(14, 20), rnd(40, 95)); x += w + rnd(1.5, 4); }
+for (let x = -140; x < 140;) { const w = rnd(12, 18); if (x > -56 && x < 52) { x = 52; continue; } predio(x + w / 2, 30 + rnd(0, 6), w, rnd(14, 20), rnd(35, 85), { ry: Math.PI }); x += w + rnd(1.5, 4); }
+for (let k = 0; k < 40; k++) { const x = rnd(-140, 140), z = rnd(-110, -62); predio(x, z, rnd(14, 22), rnd(14, 22), rnd(45, 120)); }
+cidadeLonge(110, 170, 320, [0, Math.PI * 2], 110);
+// antenas de TV listradas de vermelho e branco, com luz piscando no alto
+const listra = tex(64, 512, (g, w, h) => { for (let y = 0; y < h; y += 64) { g.fillStyle = '#d0281e'; g.fillRect(0, y, w, 32); g.fillStyle = '#f5f2ea'; g.fillRect(0, y + 32, w, 32); } });
+const ferroL = MF('#ffffff', { map: listra, roughness: .5, clearcoat: .3 }), pisca = [];
+for (const [x, z, h] of [[-92, -70, 125], [80, -86, 135], [120, -40, 112], [-120, 52, 118]]) {
+  const g = grupo(x, 0, z); const n = 4;
+  for (let k = 0; k < n; k++) { const a = k / n * Math.PI * 2 + .78, b = new THREE.Vector3(Math.cos(a) * 5, 0, Math.sin(a) * 5), c = new THREE.Vector3(Math.cos(a) * .6, h, Math.sin(a) * .6); const m = add(new THREE.CylinderGeometry(.35, .5, b.distanceTo(c), 6), ferroL, 0, 0, 0, g); m.position.copy(b).add(c).multiplyScalar(.5); m.lookAt(c); m.rotateX(Math.PI / 2); }
+  for (let y = 8; y < h; y += 9) { const r = 5 * (1 - y / h) + .6 * (y / h); const an = add(new THREE.TorusGeometry(r * 1.0, .12, 4, 4), ferroL, 0, y, 0, g); an.rotation.set(Math.PI / 2, 0, Math.PI / 4); }
+  add(new THREE.CylinderGeometry(.5, .5, 16, 8), ferroL, 0, h + 8, 0, g);
+  const l = add(new THREE.SphereGeometry(.7, 12, 8), new THREE.MeshStandardMaterial({ color: '#ff2a20', emissive: '#ff2a20', emissiveIntensity: 2, toneMapped: false }), 0, h + 16.6, 0, g); pisca.push(l);
+}
+cada(t => pisca.forEach((l, k) => { l.material.emissiveIntensity = Math.sin(t * 2.4 + k) > .2 ? 4 : .3; }));
+
+// ================= postes, semáforos, árvores das calçadas e gente andando
+for (let x = -124; x <= 124; x += 16) { poste(x, -11.6, 9, Math.PI / 2); poste(x + 8, 11.6, 9, -Math.PI / 2); }
+for (let x = -120; x <= 120; x += 20) { if (Math.abs(x) < 50) continue; arvore(x, -17.5, rnd(8, 11), 'copa'); arvore(x + 10, 17.5, rnd(8, 11), rnd() < .3 ? 'ipe' : 'copa'); }
+for (let x = -120; x <= 120; x += 14) arvore(x + 7, .1, 6.5, rnd() < .5 ? 'ipe' : 'flor');
+const semV = emite(new THREE.MeshStandardMaterial({ color: '#30ff60', emissive: '#30ff60', emissiveIntensity: 1.5, toneMapped: false }), 1.5, 3);
+for (const x of [-26, 26]) for (const s of [-1, 1]) { const g = grupo(x + s * 3, 0, s * 11.8); add(new THREE.CylinderGeometry(.09, .09, 5, 8), M('#2a2f36', { metalness: .6 }), 0, 2.5, 0, g); add(new RoundedBoxGeometry(.5, 1.4, .45, 2, .1), M('#1a1d22'), 0, 5.3, 0, g); add(new THREE.SphereGeometry(.14, 10, 8), semV, 0, 4.85, s * .24, g); }
+for (let k = 0; k < 70; k++) { const s = k % 2 ? 1 : -1; pessoa(rnd(-120, 120), s * rnd(12.5, 17.5), { anda: [s * (k % 4 < 2 ? 1 : -1), 0, 125] }); }
+
+// ================= enfeites de Natal na avenida em dezembro (arcos de luz no canteiro)
+if (natal) { const luzN = emite(new THREE.MeshStandardMaterial({ color: '#fff3c0', emissive: '#ffd86a', emissiveIntensity: .4 }), .3, 5); const arcos = []; for (let x = -110; x <= 110; x += 22) { const a = add(new THREE.TorusGeometry(6.5, .08, 6, 40, Math.PI), luzN, x, 0, 0); a.rotation.y = Math.PI / 2; a.castShadow = false; a.userData.vivo = true; arcos.push(a); } naHora(h => arcos.forEach(a => a.visible = h !== 'dia')); }
+// luz da noite: holofotes no MASP e postes clareando a avenida
+for (const x of [-18, 0, 18]) luzRua(x, 2.5, -36 + 12, '#ffd2a0', 90, 30);
+luzRua(0, 6, -36, '#ffe0b0', 120, 34);
+for (let x = -100; x <= 100; x += 33) { luzRua(x, 8, -10, '#ffcf8a', 70, 28); luzRua(x + 16, 8, 10, '#ffcf8a', 70, 28); }
+C.pronto();
+
+</script>
+</body>
+</html>

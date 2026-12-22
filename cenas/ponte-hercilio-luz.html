@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Conceito: Ponte Hercílio Luz no tabuleiro</title>
+</head>
+<body>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import { monta } from './base.js';
+// Ponte Hercílio Luz
+const C = monta({ nevoaD: [160, 420], i: 13, local: 'Florianópolis', preco: 1400, desc: 'A ponte pênsil de Florianópolis: as duas torres de aço, as correntes de barras que viram treliça no meio do vão e o mar da baía.', chao: false, ceu: ['#5b97d1', '#eaf1f2', '#cfe0e6'], cam: [40, 24, 40], alvo: [0, 8, -40], maxD: 120 });
+const { THREE, add, grupo, M, rnd, morro, mar, arvore, palmeira, predio, poste, cada } = C;
+mar(0, -40, 480, 300, '#2b7aa0');
+// ilha (lado direito) e continente (esquerdo) com morros e cidade
+add(new THREE.CylinderGeometry(70, 80, 2, 40), M('#86956f'), 95, -.6, -40).scale.set(1, 1, 1.6);
+add(new THREE.CylinderGeometry(70, 80, 2, 40), M('#86956f'), -95, -.6, -40).scale.set(1, 1, 1.6);
+morro(110, -90, 40, 30, 28, { semente: 2, rochaAcima: .9 }); morro(70, -120, 30, 26, 20, { semente: 4, rochaAcima: .9 }); morro(-115, -95, 36, 30, 22, { semente: 6, rochaAcima: .9 });
+for (let k = 0; k < 26; k++) predio(rnd(45, 115), rnd(-60, 10), rnd(6, 10), rnd(6, 10), rnd(8, 30));
+for (let k = 0; k < 14; k++) predio(rnd(-115, -50), rnd(-60, 0), rnd(6, 10), rnd(6, 10), rnd(6, 16));
+for (let k = 0; k < 30; k++) arvore(rnd(-130, 130) * (k % 2 ? 1 : -1) > 0 ? rnd(50, 130) : rnd(-130, -50), rnd(-70, 20), rnd(4, 7));
+palmeira(42, 8, 9); palmeira(46, 2, 11); palmeira(-44, 6, 10);
+// ponte: deck com treliça baixa, duas torres e a "corrente" de barras de olhal (eyebar)
+const aco = M('#9aa4ad', { metalness: .65, roughness: .35 }), escuro = M('#6c757e', { metalness: .6, roughness: .4 });
+const ponte = grupo(0, 0, -40), L = 170, H = 30, alt = 12, tA = -40, tB = 40;
+add(new THREE.BoxGeometry(L, .8, 8), M('#4a4e55'), 0, alt, 0, ponte);
+for (const z of [-4.2, 4.2]) { add(new THREE.BoxGeometry(L, .4, .4), aco, 0, alt - .2, z, ponte); add(new THREE.BoxGeometry(L, .3, .3), aco, 0, alt + 1.6, z, ponte); for (let x = -L / 2; x < L / 2; x += 3) { add(new THREE.BoxGeometry(.2, 1.8, .2), aco, x, alt + .7, z, ponte); const d = add(new THREE.BoxGeometry(.15, 2.4, .15), aco, x + 1.5, alt + .7, z, ponte); d.rotation.z = (x / 3 | 0) % 2 ? .7 : -.7; } }
+// torres: dois pórticos treliçados
+function torre(x) {
+  const g = grupo(x, 0, 0, 0, ponte);
+  add(new THREE.CylinderGeometry(4, 5, 10, 8), M('#b6ae9f'), 0, 4, 0, g);
+  for (const z of [-4.2, 4.2]) { for (const dx of [-1.2, 1.2]) add(new THREE.BoxGeometry(.5, H + alt - 9, .5), aco, dx, (H + alt - 9) / 2 + 9, z, g); for (let y = 11; y < H + alt; y += 2.4) { const d = add(new THREE.BoxGeometry(.18, 3.2, .18), escuro, 0, y + 1.2, z, g); d.rotation.z = (y | 0) % 2 ? .78 : -.78; } }
+  for (const y of [alt + 3, alt + 10, H + alt - 1]) add(new THREE.BoxGeometry(3, .6, 9), aco, 0, y, 0, g);
+  add(new THREE.BoxGeometry(3.4, 1, 9.6), escuro, 0, H + alt, 0, g);
+}
+torre(tA); torre(tB);
+// corrente: catenária entre as torres (desce até o deck no meio) + rampas até as ancoragens
+function corrente(z) {
+  const pts = []; const topo = H + alt;
+  for (let k = 0; k <= 40; k++) { const u = k / 40, x = tA + u * (tB - tA), y = topo - (topo - alt - 1.8) * (1 - Math.pow(2 * u - 1, 2)); pts.push(new THREE.Vector3(x, y, z)); }
+  const vigaC = (a, b) => { const m = add(new THREE.BoxGeometry(1, .55, .35), aco, 0, 0, 0, ponte); m.position.copy(a).add(b).multiplyScalar(.5); m.scale.x = a.distanceTo(b) + .2; m.rotation.z = Math.atan2(b.y - a.y, b.x - a.x); return m; };
+  for (let k = 0; k < pts.length - 1; k++) { vigaC(pts[k], pts[k + 1]); const p = pts[k]; if (k % 2 === 0 && p.y - alt > 2.2) { const h = add(new THREE.BoxGeometry(.16, p.y - alt, .16), escuro, p.x, (p.y + alt) / 2, z, ponte); } }
+  // treliça entre corrente e deck no meio do vão (a marca da Hercílio Luz)
+  for (let k = 0; k < pts.length - 1; k++) { const p = pts[k], q = pts[k + 1]; if (p.y - alt < 12) { const d = add(new THREE.BoxGeometry(.14, Math.hypot(q.x - p.x, p.y - alt), .14), escuro, (p.x + q.x) / 2, (p.y + alt) / 2, z, ponte); d.rotation.z = Math.atan2(q.x - p.x, p.y - alt) * (k % 2 ? 1 : -1); } }
+  for (const s of [-1, 1]) { const a = new THREE.Vector3(s * tB, H + alt, z), b = new THREE.Vector3(s * (L / 2 - 4), alt + 2, z); vigaC(a, b); for (let u = .2; u < 1; u += .2) { const p = a.clone().lerp(b, u); add(new THREE.BoxGeometry(.16, p.y - alt, .16), escuro, p.x, (p.y + alt) / 2, z, ponte); } }
+}
+corrente(-4.2); corrente(4.2);
+for (const s of [-1, 1]) { add(new THREE.BoxGeometry(10, alt + 2, 12), M('#b6ae9f'), s * (L / 2 + 2), (alt + 2) / 2 - 1, 0, ponte); add(new THREE.BoxGeometry(30, .8, 8), M('#4a4e55'), s * (L / 2 + 20), alt - 2, 0, ponte).rotation.z = s * .12; }
+// lâmpadas da ponte (acendem e apagam devagar, como a iluminação cênica)
+const lamp = []; for (let x = -L / 2; x <= L / 2; x += 6) for (const z of [-4.4, 4.4]) { const l = add(new THREE.SphereGeometry(.22, 8, 6), new THREE.MeshStandardMaterial({ color: '#fff7d6', emissive: '#ffd27a', emissiveIntensity: .6 }), x, alt + 2, z, ponte); l.castShadow = false; lamp.push(l); }
+cada(t => lamp.forEach((l, k) => l.material.emissiveIntensity = .3 + .6 * (.5 + .5 * Math.sin(t * 1.5 - k * .15))));
+// barcos na baía
+const barcos = []; for (let k = 0; k < 6; k++) { const b = grupo(rnd(-60, 60), 0, rnd(-120, 10)); add(new THREE.BoxGeometry(4, .9, 1.6), M(['#f2f0ea', '#c8231f', '#2c5aa0'][k % 3]), 0, .4, 0, b); add(new THREE.BoxGeometry(1.6, .9, 1.2), M('#f2f0ea'), -.4, 1.2, 0, b); if (k % 2) { add(new THREE.CylinderGeometry(.05, .05, 5, 6), M('#ddd'), .4, 3, 0, b); const v = add(new THREE.ConeGeometry(1.4, 4.2, 3), M('#fafafa'), 1.1, 3, 0, b); v.scale.z = .1; } b.userData.v = rnd(1, 3) * (k % 2 ? 1 : -1); barcos.push(b); }
+cada((t, dt) => barcos.forEach(b => { b.position.x += b.userData.v * dt; if (Math.abs(b.position.x) > 120) b.userData.v *= -1; b.rotation.y = b.userData.v > 0 ? 0 : Math.PI; b.position.y = Math.sin(t * 2 + b.position.z) * .15; }));
+// mureta na beira do mar perto do tabuleiro
+add(new THREE.BoxGeometry(200, 1.2, 14), M('#c6bfb0'), 0, .2, 22);
+for (let x = -90; x <= 90; x += 12) poste(x, 16, 6);
+
+</script>
+</body>
+</html>

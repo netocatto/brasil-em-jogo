@@ -2,11 +2,12 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { CASAS as C3D } from './cenas/modelos.js';
 
 const R = window.REGRAS, Sessao = window.Sessao, $ = i => document.getElementById(i);
 const esc = t => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const CH = 'bj_estado';
-let E = { et: 'sala', js: [], P: null, min: 45 }, T = null, saindo = false;
+let E = { et: 'sala', js: [], P: null, min: 45, vis: true }, T = null, saindo = false;
 
 // ================================================================= cena 3D
 const ren = new THREE.WebGLRenderer({ canvas: $('c3d'), antialias: true });
@@ -194,6 +195,7 @@ function andar(j, cam_) {
 }
 const rel = new THREE.Clock();
 ren.setAnimationLoop(() => {
+  if (VIS.cheia) return;                                 // a cena do lugar está na tela: o tabuleiro descansa
   const dR = Math.min(.25, rel.getDelta()), dt = Math.min(.05, dR), t = rel.elapsedTime;
   if (rolando > 0) { rolando -= dR; DADO.forEach((d, k) => { d.rotation.x += dt * (9 + k * 3); d.rotation.z += dt * (7 - k * 2); d.position.y = 2 + Math.abs(Math.sin(t * 9 + k)) * 3; }); if (rolando <= 0) { poeDados(E.P.dados[0], E.P.dados[1]); depoisDados(); } }
   if (anim) {
@@ -216,12 +218,12 @@ addEventListener('pointerdown', liga); addEventListener('keydown', liga);
 // ================================================================= jogo
 function acha(u) { return E.js.find(j => j.u === u); }
 function ativos() { return E.js.filter(j => j.on); }
-function adm() { return ativos()[0] || null; }
+function adm() { return ativos().filter(j => !j.bot)[0] || null; }
 function guarda() { try { sessionStorage.setItem(CH, JSON.stringify({ ...E, cod: T && T.cod, em: Date.now() })); } catch (e) { } }
 function mudou() { guarda(); desenha(); manda(); }
-function manda() { E.js.forEach(j => { if (j.on) T.envia(j.u, visaoDe(j)); }); }
+function manda() { E.js.forEach(j => { if (j.on && !j.bot) T.envia(j.u, visaoDe(j)); }); }
 function visaoDe(j) {
-  const P = E.P, a = adm() === j, v = { req: j.req, e: E.et, adm: a ? 1 : 0, quem: adm() ? adm().nm : '', cor: j.cor, min: E.min, ocup: E.js.filter(x => x.u !== j.u).map(x => x.cor), js: E.js.map(x => ({ nm: x.nm, cor: x.cor })) };
+  const P = E.P, a = adm() === j, v = { req: j.req, e: E.et, adm: a ? 1 : 0, quem: adm() ? adm().nm : '', cor: j.cor, min: E.min, vis: E.vis ? 1 : 0, ocup: E.js.filter(x => x.u !== j.u).map(x => x.cor), js: E.js.filter(x => x.on).map(x => ({ nm: x.nm, cor: x.cor, bot: x.bot ? 1 : 0 })) };
   if (!P || E.et === 'sala') return v;
   const eu = R.j(P, j.u), at = R.atual(P);
   v.n = P.n; v.f = P.f; v.msg = P.msg; v.vez = at.nm; v.minha = at.u === j.u && !anim && rolando <= 0 ? 1 : 0; v.joga = eu ? 1 : 0; v.resta = R.resta(P); v.dados = P.dados; v.duplas = P.duplas;
@@ -247,6 +249,8 @@ function msg(u, b) {
   if (b.a === 'cor' && E.et === 'sala') { if (!E.js.some(x => x.u !== u && x.cor === b.v)) j.cor = b.v; return mudou(); }
   if (a && b.a === 'min' && E.et !== 'jogo') { E.min = [30, 45, 60, 90].includes(+b.v) ? +b.v : 45; return mudou(); }
   if (a && b.a === 'comeca' && E.et !== 'jogo') return comeca();
+  if (a && b.a === 'bot' && E.et !== 'jogo') { if (b.v === 'mais') poeBot(); else tiraBot(); return mudou(); }
+  if (a && b.a === 'vis') { E.vis = !E.vis; if (!E.vis) fechaVisita(); return mudou(); }
   if (a && b.a === 'menu') return menu();
   if (a && b.a === 'sala') { E.et = 'sala'; E.P = null; return mudou(); }
   if (a && b.a === 'encerra' && P && E.et === 'jogo') { R.encerra(P); E.et = 'fim'; return mudou(); }
@@ -258,12 +262,42 @@ function acao(u, a, v) {
   if (a === 'rola') { const c = R.rola(P, u); if (c === null) return; dado(); rolando = 1; mudou(); }
   else if (a === 'compra') { if (R.compra(P, u, v === 'sim') && v === 'sim') caixa(); mudou(); }
   else if (a === 'constroi') { if (R.constroi(P, u, +v)) { caixa(); olhaCasa(+v); } mudou(); }
-  else if (a === 'passa') { if (R.passa(P, u)) { segue = null; if (P.f === 'acabou') E.et = 'fim'; } mudou(); }
+  else if (a === 'passa') { if (R.passa(P, u)) { segue = null; fechaVisita(); if (P.f === 'acabou') E.et = 'fim'; } mudou(); }
 }
 function depoisDados() { const P = E.P; if (P.f === 'anda' && P.ult) andar(R.atual(P), P.ult.cam); else mudou(); }
-function chegou() { const P = E.P; R.chega(P); if (P.carta) caixa(); mudou(); }
+function chegou() { const P = E.P; R.chega(P); if (P.carta) caixa(); visita(R.atual(P).pos); mudou(); }
 function comeca() { E.js = ativos(); if (E.js.length < 2) return; E.P = R.nova(E.js.map(j => ({ u: j.u, nm: j.nm, cor: j.cor })), E.min); E.et = 'jogo'; Object.values(PEAO).forEach(p => cena.remove(p.m)); for (const k in PEAO) delete PEAO[k]; E.P.js.forEach(j => { const p = peao(j); p.m.position.copy(lugar(j, 0)); }); segue = null; mudou(); }
 function menu() { if (saindo) return; saindo = true; try { sessionStorage.removeItem(CH); } catch (e) { } T.fecha().then(() => { location.href = '../'; }); }
+
+// ================================================================= robôs (para jogar sozinho ou completar a mesa)
+const NOMES_BOT = ['Zé Robô', 'Bia Robô', 'Tião Robô', 'Lia Robô', 'Dudu Robô'];
+function poeBot() { if (E.js.filter(j => j.on).length >= 6) return; const nm = NOMES_BOT.find(n => !E.js.some(j => j.nm === n)); const cor = R.CORES.map(c => c[1]).find(c => !E.js.some(j => j.on && j.cor === c)); if (!nm || !cor) return; E.js.push({ u: 'robo_' + Date.now().toString(36), nm, cor, on: true, bot: true }); }
+function tiraBot() { for (let k = E.js.length - 1; k >= 0; k--) if (E.js[k].bot) { E.js.splice(k, 1); return; } }
+let botEspera = 0;
+function custoCasa(i) { const c = R.CASAS[i]; return c[1] === 'p' ? R.GRUPOS[c[2]][2] : 1e9; }
+function botConstroi(P, u) { const eu = R.j(P, u); for (let i = 0; i < R.CASAS.length; i++) if (P.dono[i] === u && R.podeConstruir(P, u, i) && eu.din - custoCasa(i) > 2500) { acao(u, 'constroi', i); return true; } return false; }
+setInterval(() => {
+  const P = E.P; if (!P || E.et !== 'jogo' || anim || rolando > 0 || P.fim) return;
+  const at = R.atual(P), j = acha(at.u); if (!j || !j.bot) { botEspera = 0; return; }
+  if (!botEspera) { botEspera = Date.now() + (VIS.aberta ? 4500 : 900); return; } if (Date.now() < botEspera) return; botEspera = 0;
+  const eu = R.j(P, at.u);
+  if (P.f === 'rolar') { if (!botConstroi(P, at.u)) acao(at.u, 'rola'); }
+  else if (P.f === 'compra' && P.oferta != null) acao(at.u, 'compra', eu.din - R.CASAS[P.oferta][3] >= 1200 + Math.random() * 1500 ? 'sim' : 'nao');
+  else if (P.f === 'fim') { if (!botConstroi(P, at.u)) acao(at.u, 'passa'); }
+}, 400);
+
+// ================================================================= visita: quando o peão para num lugar com cena 3D, a TV mostra o lugar
+const VIS = { aberta: false, cheia: false, el: null, i: -1 };
+function visita(i) {
+  if (!E.vis || !C3D[i] || !C3D[i][1]) return; fechaVisita();
+  const P = E.P, h = R.reta(P) ? 'noite' : R.resta(P) < P.dur / 2 ? 'tarde' : 'dia', c = R.CASAS[i], dono = P.dono[i] && R.j(P, P.dono[i]);
+  const el = document.createElement('div'); el.id = 'visita'; el.innerHTML = '<iframe title="' + esc(c[0]) + ' em 3D" src="cenas/' + C3D[i][1] + '?tv=1&hora=' + h + '"></iframe><div class="vtit"><i style="background:' + (C3D[i][2] || '#888') + '"></i><b>' + esc(c[0]) + '</b><span>' + (dono ? 'de ' + esc(dono.nm) + ' · aluguel R$ ' + R.fmt(R.aluguel(P, i)) : c[3] ? 'à venda por R$ ' + R.fmt(c[3]) : '') + '</span></div><div class="vcar">Carregando ' + esc(c[0]) + '…</div>';
+  document.body.appendChild(el); VIS.aberta = true; VIS.el = el; VIS.i = i;
+  const fr = el.querySelector('iframe');
+  fr.onload = () => { const w = fr.contentWindow, espera = () => { if (!VIS.el || VIS.el !== el) return; if (w.__cena) { try { w.__cena.ctl.autoRotateSpeed = 1.1; } catch (e) { } setTimeout(() => { if (VIS.el === el) { el.classList.add('pronta'); VIS.cheia = true; } }, 600); } else setTimeout(espera, 200); }; espera(); };
+  VIS.ate = setTimeout(fechaVisita, 25000);
+}
+function fechaVisita() { if (!VIS.el) return; clearTimeout(VIS.ate); const el = VIS.el; VIS.el = null; VIS.aberta = VIS.cheia = false; el.classList.remove('pronta'); el.classList.add('sai'); setTimeout(() => el.remove(), 500); }
 
 // quem sumiu na vez dele: depois de 20 s a TV joga por ele (rola, não compra e passa)
 const sumiu = {};
@@ -284,7 +318,7 @@ function desenha() {
   $('entra').hidden = jogo || fim; $('gente').hidden = !P || E.et === 'sala'; $('relogio').hidden = !jogo; $('aviso').hidden = !jogo || !P.msg; $('canto').hidden = !jogo; $('final').hidden = !fim;
   if (!P || E.et === 'sala') {
     const a = adm(); $('txt').textContent = ativos().length ? (ativos().length < 2 ? 'Esperando mais alguém entrar (de 2 a 6 pessoas).' : a.nm + ' começa a partida pelo celular. Partida de ' + E.min + ' minutos.') : 'Aponte a câmera do celular para o código.';
-    $('turma').innerHTML = ativos().map(j => '<span><i style="background:' + j.cor + '"></i>' + esc(j.nm) + '</span>').join('');
+    $('turma').innerHTML = ativos().map(j => '<span><i style="background:' + j.cor + '"></i>' + (j.bot ? '🤖 ' : '') + esc(j.nm) + '</span>').join('');
     return;
   }
   marcaDono();
@@ -294,7 +328,7 @@ function desenha() {
   $('aviso').textContent = P.f === 'rolar' && !P.msg.startsWith('Vez') ? 'Vez de ' + at.nm + '. ' + P.msg : P.msg;
   $('carta').hidden = !P.carta || !jogo || P.f === 'rolar'; if (P.carta) { $('carta_t').textContent = P.msg.startsWith('Surpresa') || P.msg.includes('Surpresa:') ? 'Casa surpresa' : 'Notícia'; $('carta_p').textContent = P.carta; }
   if (P.n !== vistoN) { vistoN = P.n; if (P.f === 'rolar' && !anim) setTimeout(() => { if (E.P && E.P.f === 'rolar' && !anim) segue = null; }, 2600); }
-  if (fim) segue = null;
+  if (fim) { segue = null; fechaVisita(); }
   if (fim) $('final').innerHTML = '<h1>' + esc(P.fim[0].nm) + ' venceu!</h1><p>Patrimônio final: dinheiro, imóveis e construções.</p><ol>' + P.fim.map((x, k) => '<li><span>' + (k + 1) + 'º</span><i style="background:' + x.cor + '"></i><b>' + esc(x.nm) + '</b><span>' + (x.total < 0 ? 'faliu' : 'R$ ' + R.fmt(x.total)) + '</span></li>').join('') + '</ol>';
 }
 setInterval(() => { const P = E.P; if (!P || E.et !== 'jogo') return; const r = R.resta(P); $('relogio').className = 'caixa' + (R.reta(P) ? ' dobro' : ''); $('relogio').innerHTML = fmtT(r) + (R.reta(P) ? '<small>aluguel em dobro</small>' : ''); }, 500);
@@ -304,7 +338,7 @@ setInterval(() => { if (E.et === 'jogo') manda(); }, 5000);                   //
 T = Rede.TV({ msg, presenca, sala: c => {
   const u = new URL('celular.html?sala=' + c, location.href).href, q = qrcode(0, 'M'); q.addData(u); q.make(); $('qr').innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); $('cod').textContent = $('cod2').textContent = Sessao.curto(c);
   let v = null; try { v = JSON.parse(sessionStorage.getItem(CH)); } catch (e) { }
-  if (v && v.cod === c && Date.now() - v.em < 3 * 3600e3) { E = { et: v.et, js: v.js, P: v.P, min: v.min }; E.js.forEach(j => { j.on = false; sumiu[j.u] = Date.now(); }); if (E.P) E.P.js.forEach(j => { const p = peao(j); p.m.position.copy(lugar(j, j.pos)); }); }
+  if (v && v.cod === c && Date.now() - v.em < 3 * 3600e3) { E = { et: v.et, js: v.js, P: v.P, min: v.min }; E.js.forEach(j => { if (j.bot) return; j.on = false; sumiu[j.u] = Date.now(); }); if (E.P) E.P.js.forEach(j => { const p = peao(j); p.m.position.copy(lugar(j, j.pos)); }); }
   desenha();
 } });
 T.abre().catch(e => { $('txt').textContent = e.message || 'Não consegui abrir a sala.'; });

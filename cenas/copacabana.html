@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Conceito: Copacabana no tabuleiro</title>
+</head>
+<body>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import { monta } from './base.js';
+// Copacabana
+const C = monta({ nevoaD: [160, 420], i: 22, local: 'Rio de Janeiro', preco: 2200, desc: 'A praia mais famosa do Rio: o calçadão de ondas pretas e brancas, a Avenida Atlântica, o Copacabana Palace e o Pão de Açúcar no fim da curva.', chao: '#c9c1ad', ceu: ['#3f8fd8', '#eaf3f6', '#cfe6ee'], cam: [-40, 34, 46], alvo: [-6, 6, -70], maxD: 130 });
+const { THREE, add, grupo, M, tex, rnd, predio, palmeira, praia, morro, telhado, pessoa, placa, cada } = C;
+praia({ x: -10, z: -100, ry: Math.PI / 2, L: 220, desenho: 'onda', quiosques: 7, guardasois: 80 });
+// orla de prédios do lado direito da Avenida Atlântica
+for (let z = -170; z < 2;) { const w = rnd(9, 13); if (z > -56 && z < -30) { z = -30; continue; } predio(rnd(16, 18) + w / 2, z + w / 2, w, rnd(10, 14), rnd(18, 40), { terreo: '#e9e4d8' }); z += w + rnd(.5, 2); }
+// Copacabana Palace: branco, simétrico, com janelas e o toldo da entrada
+const cp = grupo(28, 0, -43, -Math.PI / 2), br = M('#f8f6f0', { roughness: .55 });
+const jan = tex(512, 256, (g, w, h) => { g.fillStyle = '#f8f6f0'; g.fillRect(0, 0, w, h); for (let y = 20; y < h - 30; y += 34) for (let x = 12; x < w; x += 26) { g.fillStyle = '#2c3a4c'; g.fillRect(x, y, 12, 20); g.fillStyle = '#e8e2d4'; g.fillRect(x - 2, y + 20, 16, 3); } });
+add(new THREE.BoxGeometry(26, 20, 12), [br, br, br, br, M('#fff', { map: jan }), br], 0, 10, 0, cp);
+for (const x of [-14, 14]) add(new THREE.BoxGeometry(6, 22, 14), [br, br, br, br, M('#fff', { map: jan }), br], x, 11, 1, cp);
+for (let k = 0; k < 9; k++) add(new THREE.BoxGeometry(.6, 6, .6), br, -10 + k * 2.5, 3, 6.4, cp);
+add(new THREE.BoxGeometry(32, .6, 14.6), M('#e6dfcf'), 0, 20.3, 1, cp); add(new THREE.BoxGeometry(24, .8, 2), M('#e6dfcf'), 0, 6.2, 6.6, cp);
+add(new THREE.BoxGeometry(14, 1.6, .3), M('#fff', { map: placa('COPACABANA PALACE', { fundo: '#f8f6f0', cor: '#2c3a4c', tam: 90, fonte: 'Georgia, serif', peso: 600 }) }), 0, 18.6, 6.1, cp);
+// Pão de Açúcar e Morro da Urca no fim da praia, com o bondinho
+const pa = morro(-45, -235, 16, 18, 62, { semente: 3, rochaAcima: .45, forma: .7 }); const ur = morro(-15, -230, 26, 22, 28, { semente: 5, rochaAcima: .75 });
+morro(30, -250, 60, 30, 40, { semente: 7, rochaAcima: .9 }); morro(-90, -210, 30, 30, 25, { semente: 9 });
+const cabo = add(new THREE.CylinderGeometry(.08, .08, 40, 4), M('#333'), -30, 48, -232); cabo.rotation.z = 1.05;
+const bonde = add(new THREE.BoxGeometry(2.4, 1.8, 2), M('#d9dde2', { roughness: .2, metalness: .3 }), -30, 46, -232);
+cada(t => { const u = (Math.sin(t * .2) + 1) / 2; bonde.position.set(-15 - u * 28, 26 + u * 33, -232); });
+// Forte de Copacabana na ponta
+add(new THREE.BoxGeometry(14, 6, 14), M('#d8d0bf'), -55, 3, -170); add(new THREE.CylinderGeometry(4, 4, 4, 16, 1, false, 0, Math.PI), M('#9aa0a8'), -55, 7, -170).rotation.z = Math.PI / 2;
+// coqueiros no calçadão e barcos de pescadores
+for (let z = -160; z < 0; z += 12) palmeira(-2 + rnd(-1, 1), z, rnd(10, 14));
+const barcos = []; for (let k = 0; k < 5; k++) { const b = grupo(rnd(-150, -80), 0, rnd(-160, -20)); add(new THREE.BoxGeometry(5, 1, 1.8), M(['#f2f0ea', '#c8231f', '#2c5aa0'][k % 3]), 0, .4, 0, b); add(new THREE.BoxGeometry(2, 1, 1.4), M('#f2f0ea'), -.6, 1.3, 0, b); barcos.push(b); }
+cada(t => barcos.forEach((b, k) => { b.position.y = Math.sin(t * 1.5 + k) * .2; b.rotation.z = Math.sin(t * 1.2 + k) * .05; }));
+// pipas e um vôlei de praia
+const rede = grupo(-36, 0, -60, Math.PI / 2); for (const x of [-4, 4]) add(new THREE.CylinderGeometry(.08, .08, 2.6, 6), M('#ddd'), x, 1.3, 0, rede); add(new THREE.BoxGeometry(8, 1, .03), M('#222', { transparent: true, opacity: .5 }), 0, 2.1, 0, rede);
+for (let k = 0; k < 4; k++) pessoa(-36 + (k < 2 ? -3 : 3), -62 + (k % 2) * 4);
+const bola = add(new THREE.SphereGeometry(.25, 10, 8), M('#f4c542'), -36, 4, -60); cada(t => { const u = (t * .6) % 2, s = u < 1 ? u : 2 - u; bola.position.set(-36 + (s - .5) * 6, 2.5 + Math.sin(s * Math.PI) * 3, -60); });
+
+</script>
+</body>
+</html>

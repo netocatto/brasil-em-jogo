@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Conceito: Bauru Shopping no tabuleiro</title>
+</head>
+<body>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import { monta } from './base.js';
+// Bauru Shopping
+const C = monta({ i: 7, local: 'Bauru', preco: 1000, desc: 'O shopping de Bauru: a fachada com a entrada envidraçada, o letreiro no alto, o estacionamento cheio e as palmeiras da avenida.', chao: '#8d9c78', ceu: ['#5f9fd8', '#eef2ef'], alvo: [0, 7, -34] });
+const { THREE, add, grupo, M, tex, rnd, predio, palmeira, arvore, carro, transito, pessoa, poste, placa, cada, RoundedBoxGeometry } = C;
+// avenida na frente e estacionamento
+add(new THREE.BoxGeometry(240, .1, 16), M('#3d4046'), 0, .03, 6); for (const z of [5.8, 6.2]) add(new THREE.BoxGeometry(240, .02, .2), M('#f2c230'), 0, .09, z);
+transito(14, [2.5, -2.5, 9.5, -9.5], 110);
+const est = tex(512, 512, (g, w, h) => { g.fillStyle = '#55585d'; g.fillRect(0, 0, w, h); g.strokeStyle = '#e8e6e1'; g.lineWidth = 3; for (let r = 0; r < 4; r++) for (let x = 0; x <= w; x += 32) { g.beginPath(); g.moveTo(x, 20 + r * 128); g.lineTo(x, 80 + r * 128); g.stroke(); } });
+add(new THREE.BoxGeometry(160, .08, 30), M('#fff', { map: est }), 0, .06, -15);
+for (let r = 0; r < 4; r++) for (let c = 0; c < 34; c++) { if (rnd() < .3 || Math.abs(c - 17) < 2) continue; carro(-76 + c * 4.6, -27 + r * 7.5, Math.PI / 2); }
+// prédio do shopping: caixa bege com faixas, entrada de vidro em semicírculo e marquise
+const bege = M('#e6dccb', { roughness: .7 }), faixa = M('#b25a2d', { roughness: .6 }), vidro = new THREE.MeshPhysicalMaterial({ color: '#8fb6cc', roughness: .05, metalness: .2, transparent: true, opacity: .75 });
+add(new THREE.BoxGeometry(130, 16, 50), bege, 0, 8, -60);
+for (const y of [5.5, 11]) add(new THREE.BoxGeometry(130.4, 1, 50.4), faixa, 0, y, -60);
+add(new THREE.BoxGeometry(130.6, 1.2, 50.6), M('#cfc4b1'), 0, 16.4, -60);
+// átrio envidraçado na entrada
+const at = add(new THREE.CylinderGeometry(12, 12, 20, 40, 1, true, -Math.PI / 2, Math.PI), vidro, 0, 10, -35); at.castShadow = false;
+for (let k = 0; k <= 12; k++) { const a = -Math.PI / 2 + k / 12 * Math.PI; add(new THREE.BoxGeometry(.35, 20, .35), M('#d9dde2', { metalness: .6, roughness: .3 }), Math.sin(a) * 12, 10, -35 + Math.cos(a) * 12); }
+for (const y of [7, 14]) { const r = add(new THREE.TorusGeometry(12, .2, 6, 40, Math.PI), M('#d9dde2', { metalness: .6 }), 0, y, -35); r.rotation.set(Math.PI / 2, 0, Math.PI); }
+add(new THREE.CylinderGeometry(12.6, 12.6, .8, 40, 1, false, -Math.PI / 2, Math.PI), M('#f4efe4'), 0, 20.4, -35);
+const mq = add(new RoundedBoxGeometry(30, .8, 9, 2, .3), M('#f4efe4'), 0, 5.2, -20); for (const x of [-13, 13]) add(new THREE.CylinderGeometry(.35, .35, 5, 10), M('#d9dde2', { metalness: .5 }), x, 2.5, -16.5);
+add(new THREE.BoxGeometry(14, 4, .3), vidro, 0, 2.2, -23.3);
+// letreiros: na marquise e na torre
+add(new THREE.BoxGeometry(28, 2.4, .3), M('#fff', { map: placa('BAURU SHOPPING', { fundo: '#b25a2d', cor: '#ffffff', tam: 140 }) }), 0, 6.8, -15.4);
+const tor = grupo(-26, 0, -34); add(new THREE.BoxGeometry(6, 30, 6), bege, 0, 15, 0, tor); add(new THREE.BoxGeometry(6.4, 8, 6.4), faixa, 0, 26, 0, tor);
+const lt = placa('BAURU\nSHOPPING', { w: 512, h: 512, fundo: '#b25a2d', cor: '#fff', tam: 110 }); for (let k = 0; k < 4; k++) { const f = add(new THREE.PlaneGeometry(6, 6), M('#fff', { map: lt, emissive: '#ffffff', emissiveMap: lt, emissiveIntensity: .25 }), Math.sin(k * Math.PI / 2) * 3.22, 26, Math.cos(k * Math.PI / 2) * 3.22, tor); f.rotation.y = k * Math.PI / 2; }
+// lojas âncora nas laterais com cores
+for (const [x, cor, nome] of [[-52, '#1f5fa8', 'CINEMA'], [52, '#2f9e55', 'MERCADO']]) { add(new THREE.BoxGeometry(24, 18, 2), M(cor), x, 9, -34.8); add(new THREE.BoxGeometry(18, 3, .3), M('#fff', { map: placa(nome, { fundo: cor, cor: '#fff', tam: 150 }) }), x, 13, -33.6); }
+// palmeiras na ilha da entrada e na calçada, gente entrando
+for (let k = 0; k < 10; k++) palmeira(-45 + k * 10, -2, rnd(9, 13));
+for (const x of [-8, 8]) palmeira(x, -14, 8);
+for (let k = 0; k < 24; k++) pessoa(rnd(-14, 14), rnd(-24, -12));
+for (let x = -70; x <= 70; x += 14) poste(x, -1, 7);
+// cidade de Bauru ao fundo
+for (let k = 0; k < 45; k++) { const a = rnd(0, Math.PI), r = rnd(95, 150); predio(Math.cos(a) * r, -Math.sin(a) * r * .7 - 40, rnd(8, 14), rnd(8, 14), rnd(6, 26)); }
+for (let k = 0; k < 20; k++) arvore(rnd(-110, 110), rnd(-95, -88), rnd(6, 9));
+// ônibus circular chegando
+const bus = grupo(0, 0, -7.5); add(new RoundedBoxGeometry(12, 3.4, 2.7, 2, .3), M('#e2a51b', { roughness: .4 }), 0, 2, 0, bus); add(new THREE.BoxGeometry(11.4, 1, 2.75), M('#1d2a33', { roughness: .1, metalness: .5 }), 0, 2.6, 0, bus);
+cada(t => { bus.position.x = -110 + ((t * 9) % 220); });
+
+</script>
+</body>
+</html>

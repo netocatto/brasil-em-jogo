@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Conceito: Parque Dom Pedro no tabuleiro</title>
+</head>
+<body>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import { monta } from './base.js';
+// Parque Dom Pedro
+const C = monta({ i: 9, local: 'Campinas', preco: 1200, desc: 'O grande shopping de Campinas: o prédio comprido e baixo, as entradas com pórticos, o lago e o paisagismo verde em volta.', chao: '#86a868', ceu: ['#5b9bd6', '#eef3ef'], alvo: [0, 6, -36] });
+const { THREE, add, grupo, M, tex, rnd, predio, palmeira, arvore, carro, transito, pessoa, poste, placa, cada, RoundedBoxGeometry } = C;
+// rodovia na frente
+add(new THREE.BoxGeometry(260, .1, 20), M('#3d4046'), 0, .03, 8); add(new THREE.BoxGeometry(260, .5, 1), M('#cfcac0'), 0, .25, 8);
+transito(16, [3, -3, 12, -12], 120);
+// prédio enorme e baixo, em curva suave, com telhado claro e faixa de vidro
+const branco = M('#e6ddcc', { roughness: .65 }), vidro = new THREE.MeshPhysicalMaterial({ color: '#7fb0c6', roughness: .05, metalness: .25, transparent: true, opacity: .8 });
+for (let k = -6; k <= 6; k++) { const a = k * .06, x = Math.sin(a) * 140, z = -145 + Math.cos(a) * 95; const g = grupo(x, 0, z, -a); add(new THREE.BoxGeometry(24, 12, 34), branco, 0, 6, 0, g); add(new THREE.BoxGeometry(24.2, 2.2, 34.2), vidro, 0, 9.5, 0, g); add(new THREE.BoxGeometry(24.4, .8, 34.4), M('#7b8a7f'), 0, 12.3, 0, g); add(new THREE.BoxGeometry(24.3, 1.2, 34.3), M('#2f6f4f'), 0, 4, 0, g); }
+// entrada principal: pórtico alto com cobertura curva de vidro
+const ent = grupo(0, 0, -34);
+for (const x of [-10, 10]) add(new THREE.BoxGeometry(3, 20, 3), M('#2f6f4f'), x, 10, 0, ent);
+const cob = add(new THREE.BoxGeometry(22, .4, 12), vidro, 0, 20.8, -1, ent); cob.castShadow = false; for (let k = -5; k <= 5; k++) add(new THREE.BoxGeometry(.2, .5, 12), M('#2f6f4f'), k * 2, 21, -1, ent);
+add(new THREE.BoxGeometry(24, 1.4, 1.2), M('#2f6f4f'), 0, 20, 5, ent);
+add(new THREE.BoxGeometry(22, 3, .4), M('#fff', { map: placa('PARQUE DOM PEDRO', { fundo: '#2f6f4f', cor: '#fff', tam: 100 }) }), 0, 16.6, 5.2, ent);
+add(new THREE.BoxGeometry(16, 6, .3), vidro, 0, 3, 1, ent);
+// lago com fonte e deck, paisagismo de canteiros e árvores
+const lg = add(new THREE.CylinderGeometry(18, 18, .2, 48), new THREE.MeshPhysicalMaterial({ color: '#3d8fb8', roughness: .08, clearcoat: 1 }), -48, .08, -14); lg.scale.z = .5;
+add(new THREE.TorusGeometry(18, .5, 6, 48), M('#cfc6b4'), -48, .15, -14).scale.set(1, .5, 1);
+const jato = add(new THREE.CylinderGeometry(.2, .6, 6, 10), new THREE.MeshStandardMaterial({ color: '#eaf7ff', transparent: true, opacity: .7 }), -48, 3, -14); jato.castShadow = false;
+cada(t => { jato.scale.y = 1 + Math.sin(t * 3) * .15; });
+add(new THREE.BoxGeometry(14, .5, 4), M('#9b6b3f'), -30, .3, -14);
+const flores = ['#e8505b', '#f4c542', '#b867d9', '#f08bb4', '#f6f1e6'];
+for (let k = 0; k < 7; k++) { const x = 18 + k * 7, z = -20; add(new THREE.CylinderGeometry(2.6, 2.6, .4, 20), M('#6b4a2c'), x, .2, z); for (let j = 0; j < 9; j++) add(new THREE.SphereGeometry(.45, 8, 6), M(flores[(k + j) % 5]), x + rnd(-1.8, 1.8), .6, z + rnd(-1.8, 1.8)); }
+// estacionamento enorme dos dois lados, cheio de carros
+for (let k = 0; k < 4; k++) arvore(-70 + k * 6, -24, 6);
+const est = tex(256, 256, (g, w, h) => { g.fillStyle = '#585b60'; g.fillRect(0, 0, w, h); g.strokeStyle = '#e8e6e1'; g.lineWidth = 2; for (let x = 0; x <= w; x += 16) { g.beginPath(); g.moveTo(x, 30); g.lineTo(x, 100); g.moveTo(x, 156); g.lineTo(x, 226); g.stroke(); } });
+for (const s of [-1, 1]) { est.wrapS = est.wrapT = THREE.RepeatWrapping; add(new THREE.BoxGeometry(70, .08, 40), M('#fff', { map: est }), s * 75, .06, -28); for (let r = 0; r < 5; r++) for (let c = 0; c < 14; c++) if (rnd() > .25) carro(s * 75 - 32 + c * 4.8, -44 + r * 8, Math.PI / 2); }
+// palmeiras imperiais em fila na alameda de entrada
+for (let k = 0; k < 4; k++) for (const x of [-7, 7]) palmeira(x, -6 - k * 6, 13);
+for (let k = 0; k < 50; k++) { const x = rnd(-140, 140), z = rnd(-120, -56); if (Math.abs(x) < 110 && z > -100) continue; arvore(x, z, rnd(6, 11)); }
+for (let k = 0; k < 30; k++) pessoa(rnd(-30, 30), rnd(-38, -10));
+for (let x = -110; x <= 110; x += 16) poste(x, -2, 8);
+// roda-gigante pequena do parque ao lado (lúdico)
+const rg = grupo(60, 0, -60); for (const z of [-1, 1]) { const p1 = add(new THREE.BoxGeometry(.5, 16, .5), M('#d9dde2'), -3, 8, z, rg); p1.rotation.z = -.2; const p2 = add(new THREE.BoxGeometry(.5, 16, .5), M('#d9dde2'), 3, 8, z, rg); p2.rotation.z = .2; }
+const roda = grupo(0, 15, 0, 0, rg); add(new THREE.TorusGeometry(8, .25, 6, 40), M('#d9434e'), 0, 0, 0, roda); for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2; const r = add(new THREE.BoxGeometry(8, .15, .15), M('#d9dde2'), Math.cos(a) * 4, Math.sin(a) * 4, 0, roda); r.rotation.z = a; add(new THREE.BoxGeometry(1.2, 1.2, 1.6), M(flores[k % 5]), Math.cos(a) * 8, Math.sin(a) * 8 - .8, 0, roda); }
+cada(t => { roda.rotation.z = t * .15; });
+
+</script>
+</body>
+</html>

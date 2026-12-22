@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Conceito: Batel no tabuleiro</title>
+</head>
+<body>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import { monta } from './base.js';
+// Batel
+const C = monta({ i: 20, local: 'Curitiba', preco: 2000, desc: 'O bairro nobre de Curitiba: a avenida arborizada com ipês, o shopping de vidro, prédios altos e as mesas na calçada dos restaurantes.', chao: '#7f9970', ceu: ['#6c9ed0', '#e8eef0'], alvo: [0, 8, -34] });
+const { THREE, add, grupo, M, tex, rnd, predio, araucaria, arvore, carro, transito, pessoa, poste, placa, guardasol, cada, RoundedBoxGeometry } = C;
+// avenida larga com canteiro central de ipês amarelos
+add(new THREE.BoxGeometry(240, .1, 22), M('#3d4046'), 0, .03, 4); add(new THREE.BoxGeometry(240, .4, 4), M('#7a9a5a'), 0, .2, 4);
+for (let x = -110; x <= 110; x += 9) arvore(x, 4, rnd(6, 8), ['#f2c230', '#f2c230', '#e58bb8', '#e9d45a'][Math.floor(rnd(0, 4))]);
+transito(18, [4.5, -4.5, 8.5, -8.5], 115);
+for (const z of [-9, 17]) add(new THREE.BoxGeometry(240, .3, 4), M('#cfc8bb'), 0, .15, z);
+// shopping de vidro com cobertura curva e área verde no teto
+const vidro = new THREE.MeshPhysicalMaterial({ color: '#9ec3d6', roughness: .05, metalness: .3, transparent: true, opacity: .85 }), branco = M('#f3f0ea', { roughness: .5 });
+const sh = grupo(0, 0, -40);
+add(new THREE.BoxGeometry(60, 18, 34), vidro, 0, 9, 0, sh); for (let x = -30; x <= 30; x += 3) add(new THREE.BoxGeometry(.3, 18, 34.2), branco, x, 9, 0, sh);
+for (const y of [6, 12, 18]) add(new THREE.BoxGeometry(60.6, .8, 34.6), branco, 0, y, 0, sh);
+const cob = add(new THREE.CylinderGeometry(30, 30, 34, 40, 1, true, -Math.PI / 5, Math.PI * 2 / 5), vidro, 0, -5.5, 0, sh); cob.rotation.x = Math.PI / 2; cob.position.y = 18 - 30 * Math.cos(Math.PI / 5) + 18;
+add(new THREE.BoxGeometry(56, .5, 6), M('#5f8f45'), 0, 18.4, 14, sh);
+add(new THREE.BoxGeometry(24, 2.4, .3), M('#fff', { map: placa('PÁTIO DO BATEL', { fundo: '#1d2433', cor: '#ffffff', tam: 120, peso: 500 }) }), 0, 14, 17.3, sh);
+// torres residenciais altas, de vidro escuro e claro
+for (const [x, z, h] of [[-48, -48, 70], [-62, -32, 55], [44, -52, 80], [60, -36, 60], [-34, -72, 62], [34, -74, 72]]) { const t = predio(x, z, 12, 12, h, { tipo: x > 0 ? 4 : 2, terreo: '#e9e4d8' }); add(new THREE.BoxGeometry(12.6, 1, 12.6), branco, 0, h * .66, 0, t); }
+for (let k = 0; k < 40; k++) { const a = rnd(0, Math.PI), r = rnd(100, 160); predio(Math.cos(a) * r, -Math.sin(a) * r * .7 - 40, rnd(8, 14), rnd(8, 14), rnd(20, 50)); }
+// restaurantes com mesas na calçada, guarda-sóis e toldos
+const cores = ['#1f3f5a', '#6b2a2a', '#2f5a3a', '#3a2f4a'];
+for (const s of [-1, 1]) for (let k = 0; k < 3; k++) { const x = s * (40 + k * 18); const r = grupo(x, 0, -14); add(new THREE.BoxGeometry(16, 7, 8), M(['#efe9dd', '#d9cbb5', '#e9dccb'][k]), 0, 3.5, -3, r); add(new THREE.BoxGeometry(14, 3.4, .2), vidro, 0, 2, 1.05, r); const tl = add(new THREE.BoxGeometry(15, .2, 3), M(cores[k]), 0, 4.2, 2.4, r); tl.rotation.x = .2;
+  for (let j = 0; j < 4; j++) { add(new THREE.CylinderGeometry(.6, .6, .08, 14), branco, -5 + j * 3.4, 1.1, 5, r); add(new THREE.CylinderGeometry(.06, .06, 1.1, 6), M('#333'), -5 + j * 3.4, .55, 5, r); guardasol(-5 + j * 3.4, 5, ['#f2efe6', '#1f3f5a'][j % 2], r); pessoa(-5 + j * 3.4 + .9, 5.4, null, r); } }
+// araucárias, postes modernos e gente passeando
+for (let k = 0; k < 10; k++) araucaria(rnd(-110, 110), rnd(-110, -90), rnd(16, 22));
+for (let x = -100; x <= 100; x += 14) { add(new THREE.CylinderGeometry(.1, .12, 8, 8), M('#2a2f38', { metalness: .6 }), x, 4, -8); add(new THREE.BoxGeometry(2.4, .2, .5), M('#2a2f38'), x - 1, 8, -8); }
+for (let k = 0; k < 30; k++) pessoa(rnd(-100, 100), rnd(-10, -8));
+
+</script>
+</body>
+</html>

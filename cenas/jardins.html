@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Conceito: Jardins no tabuleiro</title>
+</head>
+<body>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import { monta } from './base.js';
+// Jardins
+const C = monta({ i: 30, local: 'São Paulo', preco: 3000, desc: 'A Rua Oscar Freire: butiques de grife com vitrines, calçadas largas e arborizadas, carros importados e as mansões do Jardim Europa atrás.', chao: '#7f9970', ceu: ['#6c9ed0', '#eaeef0'], cam: [18, 30, 40], alvo: [0, 5, -24] });
+const { THREE, add, grupo, M, tex, rnd, predio, arvore, carro, transito, pessoa, poste, placa, cada, RoundedBoxGeometry } = C;
+// rua estreita de paralelepípedo e calçadas largas de pedra portuguesa
+add(new THREE.BoxGeometry(240, .1, 10), M('#4a4c50'), 0, .03, -2); transito(10, [2.2, -2.2], 115);
+for (const z of [-11, 7]) add(new THREE.BoxGeometry(240, .3, 8), M('#e2dccf'), 0, .15, z);
+for (let x = -110; x <= 110; x += 22) { arvore(x, -13.5, rnd(9, 12), '#356f3a'); arvore(x + 11, 9, rnd(6, 8), '#3e7d40'); }
+// butiques de luxo: fachadas lisas, cores sóbrias, vitrines iluminadas, marquises e letreiros com nomes inventados
+const nomes = ['MAISON LUNA', 'ATELIER R', 'VERDI', 'BOSSA', 'NOIR & CO', 'SOLARE', 'ÂMBAR', 'CASA ALTA', 'ORLA', 'VELUDO'];
+const fach = ['#efe9dd', '#2b2d31', '#d8cfc0', '#f5f3ee', '#6b5a4a', '#c9c1b2', '#1f3f5a', '#e9dccb'];
+let x = -110, k = 0;
+while (x < 110) { const w = rnd(12, 18), h = rnd(9, 15), f = fach[k % 8], escuro = ['#2b2d31', '#6b5a4a', '#1f3f5a'].includes(f), g = grupo(x + w / 2, 0, -24);
+  add(new THREE.BoxGeometry(w, h, 14), M(f, { roughness: .45 }), 0, h / 2, 0, g);
+  add(new THREE.BoxGeometry(w * .8, 4.5, .2), new THREE.MeshPhysicalMaterial({ color: '#fff4dc', emissive: '#ffe6b0', emissiveIntensity: .35, roughness: .1, transparent: true, opacity: .9 }), 0, 2.6, 7.05, g);
+  for (let j = 0; j < 3; j++) { const mq = add(new THREE.CapsuleGeometry(.35, 1.2, 4, 8), M(['#c8231f', '#1d2433', '#e9d6b0', '#2c5aa0'][(k + j) % 4]), -w * .25 + j * w * .25, 1.6, 6.4, g); add(new THREE.SphereGeometry(.25, 8, 6), M('#e9e4da'), -w * .25 + j * w * .25, 2.6, 6.4, g); }
+  add(new THREE.BoxGeometry(w * .9, .25, 2.4), M(escuro ? '#c9a56a' : '#2b2d31', { metalness: .4, roughness: .3 }), 0, 5.4, 8, g);
+  add(new THREE.BoxGeometry(w * .7, 1.3, .2), M('#fff', { map: placa(nomes[k % 10], { fundo: f, cor: escuro ? '#e9d6b0' : '#1d2433', tam: 100, peso: 400, fonte: 'Georgia, serif' }) }), 0, 7, 7.1, g);
+  if (h > 11) for (let j = 0; j < 3; j++) add(new THREE.BoxGeometry(w * .2, 2.4, .1), M('#26303c', { roughness: .1 }), -w * .3 + j * w * .3, h - 3, 7.05, g);
+  x += w + .4; k++; }
+// mansões do Jardim Europa atrás, com muros e árvores grandes
+for (let j = 0; j < 12; j++) { const mx = -100 + j * 18, g = grupo(mx, 0, -70); add(new THREE.BoxGeometry(14, 8, 12), M(['#f3efe6', '#e9dccb', '#dfe5e8'][j % 3]), 0, 4, 0, g); add(new THREE.ConeGeometry(10, 4, 4), M('#7a3b26'), 0, 10, 0, g).rotation.y = Math.PI / 4; add(new THREE.BoxGeometry(18, 3, .6), M('#d9d2c4'), 0, 1.5, 10, g); arvore(mx + 7, -58, 12, '#2f6b3a'); }
+for (let j = 0; j < 20; j++) predio(rnd(-120, 120), rnd(-140, -100), rnd(10, 14), rnd(10, 14), rnd(25, 60));
+// carros importados parados na rua e manobrista
+const imp = ['#111317', '#c4302b', '#e8e6e1', '#2a3a5a', '#8a8f96'];
+for (let j = 0; j < 8; j++) carro(-90 + j * 24, -5.4, 0, imp[j % 5]);
+for (let j = 0; j < 36; j++) pessoa(rnd(-110, 110), j % 2 ? rnd(-14, -9) : rnd(5, 9), ['#1d2433', '#f2efe6', '#c9a56a', '#6b2a2a'][j % 4]);
+for (let xx = -105; xx <= 105; xx += 15) poste(xx, -14.5, 6);
+// placa de rua no estilo de São Paulo
+const pr = grupo(-6, 0, -9.5); add(new THREE.CylinderGeometry(.07, .07, 4, 6), M('#2a2f38'), 0, 2, 0, pr); add(new THREE.BoxGeometry(4, .9, .1), M('#fff', { map: placa('R. OSCAR FREIRE', { fundo: '#1f5fa8', cor: '#fff', tam: 110 }) }), 0, 3.8, 0, pr);
+
+</script>
+</body>
+</html>

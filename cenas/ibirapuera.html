@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Conceito: Parque do Ibirapuera no tabuleiro</title>
+</head>
+<body>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import { monta } from './base.js';
+// Parque do Ibirapuera
+const C = monta({ i: 3, local: 'São Paulo', preco: 800, desc: 'O lago com o chafariz, a Oca, a Marquise sinuosa, o Auditório com a língua vermelha e o Obelisco ao fundo.', chao: '#7fae5a', alvo: [0, 5, -32] });
+const { THREE, add, grupo, M, tex, rnd, arvore, pessoa, poste, cada } = C;
+const branco = M('#f6f4ee', { roughness: .45 });
+// gramado com caminhos
+add(new THREE.BoxGeometry(200, .1, 120), M('#78a956'), 0, 0, -55);
+for (const [x, z, w, d, r] of [[0, -10, 5, 50, .3], [-30, -30, 4, 60, -1.1], [25, -50, 4, 50, .9]]) add(new THREE.BoxGeometry(w, .12, d), M('#d9cfb8'), x, .02, z).rotation.y = r;
+// lago com borda e chafariz
+const lago = new THREE.Shape(); lago.moveTo(-40, 0); lago.bezierCurveTo(-35, 14, -10, 10, 0, 6); lago.bezierCurveTo(12, 2, 24, 10, 32, 4); lago.bezierCurveTo(38, -2, 30, -14, 16, -12); lago.bezierCurveTo(4, -10, -6, -16, -22, -14); lago.bezierCurveTo(-34, -12, -44, -8, -40, 0);
+const lg = new THREE.ExtrudeGeometry(lago, { depth: .3, bevelEnabled: true, bevelSize: .6, bevelThickness: .2 }); lg.rotateX(-Math.PI / 2);
+add(lg, new THREE.MeshPhysicalMaterial({ color: '#3d8fb8', roughness: .08, clearcoat: 1 }), -10, .05, -78).receiveShadow = true;
+const jatos = [];
+for (let k = 0; k < 9; k++) { const a = k / 9 * Math.PI * 2, j = add(new THREE.ConeGeometry(.35, 1, 8), new THREE.MeshStandardMaterial({ color: '#e8f6ff', transparent: true, opacity: .7, roughness: .2 }), -12 + Math.cos(a) * 2.6, 3, -80 + Math.sin(a) * 2.6); j.castShadow = false; jatos.push(j); }
+const jc = add(new THREE.CylinderGeometry(.25, .5, 1, 10), new THREE.MeshStandardMaterial({ color: '#f0faff', transparent: true, opacity: .75 }), -12, 4, -80); jc.castShadow = false; jatos.push(jc);
+cada(t => jatos.forEach((j, k) => { const h = (k === jatos.length - 1 ? 9 : 4) + Math.sin(t * 3 + k) * .6; j.scale.y = h; j.position.y = h / 2 + .2; }));
+// Oca: cúpula branca baixa com janelas redondas
+const oca = add(new THREE.SphereGeometry(13, 48, 20, 0, Math.PI * 2, 0, Math.PI / 2), branco, 34, 0, -36); oca.scale.y = .55;
+for (let k = 0; k < 14; k++) { const a = k / 14 * Math.PI * 2, el = (k % 2 ? .45 : .8), r = 13 * Math.cos(el), y = 13 * .55 * Math.sin(el); const j = add(new THREE.CircleGeometry(.9, 16), M('#28323d', { roughness: .2 }), 34 + Math.cos(a) * r * 1.002, y, -36 + Math.sin(a) * r * 1.002); j.lookAt(34 + Math.cos(a) * 40, y * 1.6, -36 + Math.sin(a) * 40); }
+// Marquise: laje fina e sinuosa sobre pilotis, ligando os pavilhões
+const mq = new THREE.Shape(); mq.moveTo(-40, 0); mq.bezierCurveTo(-28, 8, -18, -6, -6, 2); mq.bezierCurveTo(4, 9, 10, -2, 20, 3); mq.lineTo(20, -5); mq.bezierCurveTo(10, -10, 4, 1, -6, -6); mq.bezierCurveTo(-18, -14, -28, 0, -40, -8); mq.closePath();
+const mg = new THREE.ExtrudeGeometry(mq, { depth: .5, bevelEnabled: false }); mg.rotateX(Math.PI / 2);
+add(mg, branco, 4, 5.2, -36);
+for (let x = -38; x <= 18; x += 4) { const z = -36 + (Math.sin((x + 40) / 9) * 3) - 2; add(new THREE.CylinderGeometry(.25, .25, 4.8, 8), branco, x + 4, 2.4, z); }
+for (let k = 0; k < 18; k++) pessoa(rnd(-30, 20), rnd(-42, -32));
+// Auditório: prisma branco inclinado com a "língua" vermelha na entrada
+const aud = new THREE.Shape(); aud.moveTo(-9, 0); aud.lineTo(9, 0); aud.lineTo(3, 14); aud.lineTo(-9, 9); aud.closePath();
+const ag = new THREE.ExtrudeGeometry(aud, { depth: 14, bevelEnabled: false }); ag.translate(0, 0, -7); add(ag, branco, -34, 0, -50).rotation.y = .5;
+const lingua = new THREE.Shape(); lingua.moveTo(0, 0); lingua.bezierCurveTo(4, 1, 7, 4, 6, 8); lingua.bezierCurveTo(5, 10, 2, 9, 1, 7); lingua.bezierCurveTo(0, 5, -1, 2, 0, 0);
+const li = add(new THREE.ExtrudeGeometry(lingua, { depth: .4, bevelEnabled: false }), M('#d3262a', { roughness: .5 }), -30, 5.5, -41); li.rotation.set(-.2, .5, -.6);
+// Pavilhão da Bienal (prédio comprido com faixas de janela)
+const bien = tex(512, 128, (g, w, h) => { g.fillStyle = '#f2f0ea'; g.fillRect(0, 0, w, h); g.fillStyle = '#5b6e80'; for (let y = 24; y < h; y += 40) g.fillRect(0, y, w, 14); });
+add(new THREE.BoxGeometry(40, 12, 14), [branco, branco, branco, branco, M('#fff', { map: bien }), M('#fff', { map: bien })], -6, 6, -100);
+// Obelisco de São Paulo ao fundo
+const ob = add(new THREE.CylinderGeometry(.6, 2.8, 52, 4), M('#ece6da', { roughness: .4 }), 60, 26, -105); ob.rotation.y = Math.PI / 4;
+add(new THREE.ConeGeometry(.85, 3, 4), M('#ece6da'), 60, 53.5, -105).rotation.y = Math.PI / 4;
+add(new THREE.BoxGeometry(12, 2, 12), M('#cfc7b8'), 60, 1, -105);
+// árvores, ipês, postes e gente
+for (let k = 0; k < 70; k++) { const x = rnd(-95, 95), z = rnd(-118, -6); if (Math.hypot(x - 34, z + 36) < 16 || (x > -48 && x < 26 && z < -28 && z > -46) || (Math.abs(x + 10) < 40 && Math.abs(z + 80) < 14)) continue; arvore(x, z, rnd(5, 10), k % 9 === 0 ? '#e4c22b' : k % 13 === 0 ? '#e58bb8' : null); }
+for (let x = -60; x <= 60; x += 15) poste(x, -8);
+for (let k = 0; k < 16; k++) pessoa(rnd(-40, 40), rnd(-24, -6));
+// ciclistas andando no caminho
+const bikes = []; for (let k = 0; k < 4; k++) { const g = grupo(0, 0, 0); add(new THREE.TorusGeometry(.45, .07, 6, 16), M('#222'), -.6, .5, 0, g); add(new THREE.TorusGeometry(.45, .07, 6, 16), M('#222'), .6, .5, 0, g); add(new THREE.CapsuleGeometry(.24, .6, 4, 8), M(['#e0a33a', '#2c5aa0', '#c8231f', '#2f8a5a'][k]), 0, 1.4, 0, g); bikes.push(g); }
+cada(t => bikes.forEach((b, k) => { const u = (t * .03 + k / 4) % 1; b.position.set(-70 + u * 140, 0, -14 + Math.sin(u * 9) * 2); }));
+
+</script>
+</body>
+</html>

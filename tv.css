@@ -4,7 +4,7 @@ html,body{height:100%;overflow:hidden;background:#bcdcf0;color:#1d2433;font:400 
 [hidden]{display:none!important}
 #c3d{position:fixed;inset:0;width:100%;height:100%;display:block}
 .caixa{background:rgba(255,255,255,.93);border-radius:22px;box-shadow:0 14px 40px rgba(20,40,60,.22)}
-#gente{position:fixed;left:2vw;top:3vh;width:24vw;min-width:340px;padding:14px;display:flex;flex-direction:column;gap:8px}
+#gente{position:fixed;left:2vw;top:3vh;width:28vw;min-width:380px;padding:14px;display:flex;flex-direction:column;gap:8px}
 #gente .j{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;border:3px solid transparent}
 #gente .j.vez{border-color:#1d2433;background:#fff}
 #gente .j.fora{opacity:.4;text-decoration:line-through}
@@ -40,3 +40,12 @@ html,body{height:100%;overflow:hidden;background:#bcdcf0;color:#1d2433;font:400 
 #menu,#cheia{position:fixed;right:2vw;top:3vh;border:0;border-radius:14px;background:rgba(255,255,255,.9);font:600 18px Outfit,system-ui;padding:12px 18px;color:#1d2433;opacity:0;transition:opacity .2s}
 #cheia{right:calc(2vw + 190px);width:52px;padding:12px}#cheia svg{width:24px;height:24px;fill:none;stroke:#1d2433;stroke-width:2.2;stroke-linecap:round}
 #menu:focus,#menu:hover,#cheia:focus,#cheia:hover,body.lobby #menu,body.lobby #cheia{opacity:1;outline:4px solid #2f6fd6}
+/* visita ao lugar em 3D */
+#visita{position:fixed;inset:0;z-index:30;background:#0d1420;opacity:0;transition:opacity .45s;pointer-events:none}
+#visita.pronta{opacity:1}#visita.sai{opacity:0}
+#visita iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+#visita .vtit{position:absolute;right:3vw;top:4vh;display:flex;align-items:center;gap:1.2vw;background:rgba(255,255,255,.92);border-radius:1.4vw;padding:1.4vh 2vw;box-shadow:0 1vh 4vh rgba(0,0,0,.25)}
+#visita .vtit i{width:1.6vw;height:4.4vh;border-radius:.4vw}#visita .vtit b{font:800 3.4vh Outfit,system-ui;color:#1d2433}#visita .vtit span{font:500 2.4vh Outfit,system-ui;color:#4a5466}
+#visita .vcar{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font:600 3vh Outfit,system-ui}
+#visita.pronta .vcar{display:none}
+#aviso,#relogio,#gente,#carta{z-index:40}

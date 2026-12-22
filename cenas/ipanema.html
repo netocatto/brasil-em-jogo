@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Conceito: Ipanema no tabuleiro</title>
+</head>
+<body>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import { monta } from './base.js';
+// Ipanema
+const C = monta({ i: 25, local: 'Rio de Janeiro', preco: 2200, desc: 'Fim de tarde em Ipanema: o sol se pondo atrás do Morro Dois Irmãos, a Pedra do Arpoador, os postos de salva-vidas e a galera aplaudindo o pôr do sol.', chao: '#c9b998', ceu: ['#6a7fc2', '#f6c58a', '#f3a26a'], nevoa: '#f2c59a', nevoaD: [160, 420], sol: '#ffc58a', solI: 2.2, solP: [-60, 22, -120], hemi: ['#ffd9b0', '#7a6a5a'], exposicao: .95, cam: [-40, 30, 46], alvo: [-10, 8, -90], maxD: 130 });
+const { THREE, add, grupo, M, tex, rnd, predio, palmeira, praia, morro, pessoa, placa, cada } = C;
+praia({ x: -10, z: -100, ry: Math.PI / 2, L: 220, desenho: 'reta', quiosques: 6, guardasois: 45, corMar: '#3d7fa6', corQuiosque: '#e2a51b' });
+for (let z = -170; z < 2;) { const w = rnd(9, 12); predio(rnd(16, 18) + w / 2, z + w / 2, w, rnd(10, 14), rnd(12, 26), { terreo: '#e9e4d8' }); z += w + rnd(.5, 2.5); }
+// Morro Dois Irmãos (os dois picos) e a Pedra da Gávea atrás, no fim da praia
+morro(-35, -255, 22, 20, 58, { semente: 11, rochaAcima: .55, forma: .65, mata: '#3d5f3a' }); morro(-5, -265, 20, 20, 48, { semente: 12, rochaAcima: .6, forma: .7, mata: '#3d5f3a' });
+morro(30, -290, 40, 30, 62, { semente: 13, rochaAcima: .5, mata: '#3a573a' });
+morro(-80, -240, 30, 30, 22, { semente: 14, mata: '#466b40' });
+// Pedra do Arpoador no começo (perto da câmera, lado do mar)
+morro(-70, 4, 22, 16, 16, { semente: 15, rochaAcima: .2, rocha: '#8a7f72' });
+for (let k = 0; k < 18; k++) pessoa(-62 + rnd(-8, 8), rnd(-6, 10)).position.y = rnd(8, 13);
+// sol baixo e reflexo dourado no mar
+const sol = add(new THREE.SphereGeometry(14, 32, 16), new THREE.MeshBasicMaterial({ color: '#ffd28a', fog: false }), -60, 22, -330); sol.castShadow = false;
+const refl = add(new THREE.PlaneGeometry(14, 240), new THREE.MeshBasicMaterial({ color: '#ffd9a0', transparent: true, opacity: .35, depthWrite: false }), -75, .3, -200); refl.rotation.x = -Math.PI / 2; refl.rotation.z = .25; refl.castShadow = false;
+cada(t => { sol.position.y = 22 - (t * .2) % 10; });
+// postos de salva-vidas (Posto 9 no meio)
+for (const [z, n] of [[-30, 8], [-95, 9], [-150, 10]]) { const g = grupo(-30, 0, z, Math.PI / 2); for (const x of [-1.2, 1.2]) add(new THREE.BoxGeometry(.3, 6, .3), M('#f4f1ea'), x, 3, 0, g); add(new THREE.BoxGeometry(4, 2.6, 3), M('#f4f1ea'), 0, 7, 0, g); add(new THREE.BoxGeometry(4.4, .5, 3.4), M('#e2a51b'), 0, 8.5, 0, g); add(new THREE.BoxGeometry(2.6, 1.2, .1), M('#fff', { map: placa('POSTO ' + n, { fundo: '#e2a51b', cor: '#1d2433', tam: 120 }) }), 0, 7.2, 1.55, g); }
+// coqueiros, surfistas na água e luz quente
+for (let z = -160; z < 0; z += 14) palmeira(-2, z, rnd(10, 13));
+const surf = []; for (let k = 0; k < 6; k++) { const g = grupo(rnd(-110, -80), 0, rnd(-140, -10)); add(new THREE.BoxGeometry(2.6, .15, .6), M(['#f4c542', '#e8505b', '#f4f1ea'][k % 3]), 0, .3, 0, g); pessoa(0, 0, '#1d2433', g).position.y = .3; surf.push(g); }
+cada(t => surf.forEach((g, k) => { g.position.y = Math.sin(t * 1.4 + k) * .3; g.position.x += Math.sin(t * .5 + k) * .02; }));
+
+</script>
+</body>
+</html>

@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Conceito: Jardim Botânico de Curitiba no tabuleiro</title>
+</head>
+<body>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import { monta } from './premium.js';
+// Jardim Botânico de Curitiba
+const C = monta({ i: 19, local: 'Curitiba', preco: 1800, desc: 'A estufa de ferro branco e vidro, com a cúpula e as duas alas, o jardim francês de canteiros floridos, o lago com o chafariz e as araucárias em volta.', cam: [22, 19, 34], alvo: [0, 6, -24], azimute: 320, sombra: 80, foco: [0, 0, -14], maxD: 120, aoRaio: 1.6 });
+const { luzRua, THREE, add, grupo, M, MF, tex, canvas, normalDe, rnd, pick, T, concreto, caixa, predio, arvore, araucaria, palmeira, pessoa, poste, placa, emite, cidadeLonge, cada, naHora, bolota, pinta, RoundedBoxGeometry, fbm, R, cam, cena } = C;
+import { Reflector } from 'three/addons/objects/Reflector.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+
+// ================= materiais
+const ferro = MF('#f6f5ef', { roughness: .32, metalness: .2, clearcoat: .6 });
+const vidro = C.vidroFino('#b9d6d2', { opacity: .3, envMapIntensity: 1.5 });
+const pedraT = canvas(256, 256, (g, w, h) => { for (let y = 0; y < h; y += 32) for (let x = (y / 32 % 2) * 32; x < w + 64; x += 64) { const v = 205 + fbm(x / 40, y / 40, 3) * 30 + Math.random() * 10; g.fillStyle = `rgb(${v},${v - 8},${v - 22})`; g.fillRect(x - 64 + 1, y + 1, 62, 30); } });
+const pedraH = canvas(256, 256, (g, w, h) => { g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.fillStyle = '#333'; for (let y = 0; y < h; y += 32) { g.fillRect(0, y, w, 2); for (let x = (y / 32 % 2) * 32; x < w + 64; x += 64) g.fillRect(x, y, 2, 32); } });
+const pT = new THREE.CanvasTexture(pedraT); pT.colorSpace = THREE.SRGBColorSpace; pT.wrapS = pT.wrapT = THREE.RepeatWrapping;
+const pedra = M('#ffffff', { map: pT, normalMap: normalDe(pedraH, 2.5), roughness: .85 });
+const pedraUV = (geo, s = 3) => C.uvMetros(geo, s, s);
+
+// ================= chão: gramado, caminhos de saibro, canteiros
+const saibro = tex(256, 256, (g, w, h) => { const im = g.createImageData(w, h); for (let i = 0; i < w * h; i++) { const v = 190 + Math.random() * 40 + fbm(i % w / 20, i / w / 20, 3) * 20; im.data[i * 4] = v; im.data[i * 4 + 1] = v - 18; im.data[i * 4 + 2] = v - 50; im.data[i * 4 + 3] = 255; } g.putImageData(im, 0, 0); }, { rep: [6, 30] });
+const grama = T.grama.clone(); grama.needsUpdate = true; grama.repeat.set(16, 16);
+add(new THREE.BoxGeometry(150, .2, 110), M('#ffffff', { map: grama, roughness: .95 }), 0, .02, -20);
+add(new THREE.BoxGeometry(7, .1, 60), M('#fff', { map: saibro, roughness: 1 }), 0, .16, -2);        // eixo central
+const s2 = saibro.clone(); s2.needsUpdate = true; s2.repeat.set(30, 4);
+add(new THREE.BoxGeometry(70, .1, 5), M('#fff', { map: s2, roughness: 1 }), 0, .16, -16);
+add(new THREE.BoxGeometry(70, .1, 5), M('#fff', { map: s2, roughness: 1 }), 0, .16, 14);
+for (const x of [-4.2, 4.2]) add(pedraUV(new THREE.BoxGeometry(.4, .3, 60)), pedra, x, .2, -2);
+
+// ================= estufa: embasamento de pedra, colunas de ferro, vidro de verdade (transmissão) e a cúpula com lanternim
+const est = grupo(0, 0, -36);
+const barra = new THREE.CylinderGeometry(1, 1, 1, 6).rotateX(Math.PI / 2);
+function viga(a, b, e = .1, pai = est, mat = ferro) { const m = new THREE.Mesh(barra, mat); m.position.copy(a).add(b).multiplyScalar(.5); m.scale.set(e, e, a.distanceTo(b)); m.lookAt(b); m.castShadow = true; pai.add(m); return m; }
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+function coluna(x, z, h, pai) { add(new THREE.CylinderGeometry(.13, .16, h, 10), ferro, x, .9 + h / 2, z, pai); add(new THREE.CylinderGeometry(.26, .14, .35, 10), ferro, x, .9 + h, z, pai); add(new THREE.CylinderGeometry(.22, .26, .25, 10), ferro, x, 1.02, z, pai); }
+function ala(cx, comp, larg, altura) {
+  const g = grupo(cx, 0, 0, 0, est), r = larg / 2, y0 = .9;
+  add(pedraUV(new RoundedBoxGeometry(comp + 1.2, .9, larg + 1.2, 2, .1)), pedra, 0, .45, 0, g);
+  add(new THREE.BoxGeometry(comp, altura, larg), vidro, 0, y0 + altura / 2, 0, g).castShadow = false;
+  const teto = add(new THREE.CylinderGeometry(r, r, comp, 48, 1, true, 0, Math.PI), vidro, 0, y0 + altura, 0, g); teto.rotation.z = Math.PI / 2; teto.castShadow = false;
+  for (const s of [-1, 1]) { const t = add(new THREE.CircleGeometry(r, 48, 0, Math.PI), vidro, s * comp / 2, y0 + altura, 0, g); t.rotation.y = Math.PI / 2; t.castShadow = false; }
+  const n = Math.round(comp / 1.25);
+  for (let i = 0; i <= n; i++) { const x = -comp / 2 + i * comp / n; const arco = add(new THREE.TorusGeometry(r, .07, 6, 40, Math.PI), ferro, x, y0 + altura, 0, g); arco.rotation.y = Math.PI / 2; for (const z of [-r, r]) coluna(x, z, altura, g); }
+  for (let k = 1; k < 10; k++) { const a = k / 10 * Math.PI; viga(V(-comp / 2, y0 + altura + Math.sin(a) * r, Math.cos(a) * r), V(comp / 2, y0 + altura + Math.sin(a) * r, Math.cos(a) * r), .045, g); }
+  for (const y of [y0 + .1, y0 + altura * .45, y0 + altura]) for (const z of [-r, r]) viga(V(-comp / 2, y, z), V(comp / 2, y, z), .07, g);
+  for (const s of [-1, 1]) { for (let k = 1; k < 8; k++) { const a = k / 8 * Math.PI; viga(V(s * comp / 2, y0 + altura, 0), V(s * comp / 2, y0 + altura + Math.sin(a) * r, Math.cos(a) * r), .045, g); } const arco = add(new THREE.TorusGeometry(r * .55, .05, 6, 30, Math.PI), ferro, s * comp / 2, y0 + altura, 0, g); arco.rotation.y = Math.PI / 2; }
+  // lanternim no alto da ala
+  add(new THREE.BoxGeometry(comp * .7, .5, 1.2), vidro, 0, y0 + altura + r + .25, 0, g); viga(V(-comp * .35, y0 + altura + r + .5, 0), V(comp * .35, y0 + altura + r + .5, 0), .07, g);
+}
+ala(-15.5, 14, 9, 4.6); ala(15.5, 14, 9, 4.6);
+// pavilhão central
+const Pc = grupo(0, 0, 0, 0, est), Lc = 6.6, ac = 7.4, y0 = .9;
+add(pedraUV(new RoundedBoxGeometry(Lc * 2 + 1.6, .9, Lc * 2 + 1.6, 2, .1)), pedra, 0, .45, 0, Pc);
+add(new THREE.BoxGeometry(Lc * 2, ac, Lc * 2), vidro, 0, y0 + ac / 2, 0, Pc).castShadow = false;
+const cup = add(new THREE.SphereGeometry(Lc * 1.02, 64, 32, 0, Math.PI * 2, 0, Math.PI / 2), vidro, 0, y0 + ac, 0, Pc); cup.scale.y = 1.32; cup.castShadow = false;
+for (let i = 0; i < 24; i++) { const r = add(new THREE.TorusGeometry(Lc * 1.02, .075, 6, 32, Math.PI / 2), ferro, 0, y0 + ac, 0, Pc); r.scale.set(1, 1.32, 1); r.rotation.y = i / 24 * Math.PI * 2; }
+for (const f of [.3, .55, .78, .92]) { const an = add(new THREE.TorusGeometry(Lc * 1.02 * Math.cos(Math.asin(f)), .065, 6, 64), ferro, 0, y0 + ac + f * Lc * 1.02 * 1.32, 0, Pc); an.rotation.x = Math.PI / 2; }
+for (let i = 0; i <= 10; i++) { const v = -Lc + i * Lc / 5; for (const [x, z] of [[v, -Lc], [v, Lc], [-Lc, v], [Lc, v]]) coluna(x, z, ac, Pc); }
+for (const y of [y0 + .1, y0 + ac * .45, y0 + ac]) for (const [a, b] of [[V(-Lc, y, -Lc), V(Lc, y, -Lc)], [V(-Lc, y, Lc), V(Lc, y, Lc)], [V(-Lc, y, -Lc), V(-Lc, y, Lc)], [V(Lc, y, -Lc), V(Lc, y, Lc)]]) viga(a, b, .1, Pc);
+// frontão com o arco da porta e o lanternim de cima com o pináculo dourado
+const portal = add(new THREE.TorusGeometry(2.2, .12, 8, 40, Math.PI), ferro, 0, y0 + 3.2, Lc + .02, Pc);
+for (const s of [-1, 1]) add(new THREE.BoxGeometry(.22, 3.2, .22), ferro, s * 2.2, y0 + 1.6, Lc + .02, Pc);
+const yt = y0 + ac + Lc * 1.02 * 1.32;
+add(new THREE.CylinderGeometry(1.2, 1.4, 2, 16, 1, true), vidro, 0, yt + .9, 0, Pc).castShadow = false;
+for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2; add(new THREE.CylinderGeometry(.05, .05, 2, 6), ferro, Math.cos(a) * 1.3, yt + .9, Math.sin(a) * 1.3, Pc); }
+add(new THREE.ConeGeometry(1.5, 1.8, 24), ferro, 0, yt + 2.8, 0, Pc); add(new THREE.CylinderGeometry(.06, .06, 1.6, 6), ferro, 0, yt + 4.3, 0, Pc);
+add(new THREE.SphereGeometry(.32, 16, 12), MF('#e2b84a', { metalness: 1, roughness: .2 }), 0, yt + 5.2, 0, Pc);
+for (let k = 0; k < 3; k++) add(pedraUV(new THREE.BoxGeometry(6 - k * .4, .3, 1.1)), pedra, 0, .15 + k * .3, Lc + 2.6 - k * .7, Pc);
+// vegetação tropical dentro da estufa
+for (let k = 0; k < 7; k++) palmeira(rnd(-4.5, 4.5), -36 + rnd(-4.5, 4.5), rnd(7, 10));
+for (let k = 0; k < 24; k++) { const xs = pick([-15.5, 15.5, 0]); arvore(xs + rnd(-5.5, 5.5), -36 + rnd(-3, 3), rnd(2.4, 4.5), 'copa'); }
+
+// ================= jardim francês: canteiros geométricos com sebe baixa e flores em desenho
+const sebe = M('#2b5a2a', { roughness: .9 }), terra = M('#5a3e2b', { roughness: 1 });
+const geoF = new THREE.IcosahedronGeometry(.17, 0), flores = new THREE.InstancedMesh(geoF, M('#ffffff', { roughness: .7, flatShading: true }), 9000); flores.castShadow = true; flores.receiveShadow = true;
+const mxF = new THREE.Matrix4(), cF = new THREE.Color(); let nf = 0;
+const PAL = [['#e8505b', '#f4c542'], ['#b867d9', '#f6f1e9'], ['#ff8a3d', '#e8505b'], ['#f4c542', '#7a4fd1'], ['#f08bb4', '#ffffff']];
+function canteiro(cx, cz, w, d, desenho, cores) {
+  add(new THREE.BoxGeometry(w, .3, d), terra, cx, .2, cz);
+  for (const [x, z, ww, dd] of [[cx, cz - d / 2, w + .7, .7], [cx, cz + d / 2, w + .7, .7], [cx - w / 2, cz, .7, d], [cx + w / 2, cz, .7, d]]) add(new RoundedBoxGeometry(ww, .8, dd, 2, .25), sebe, x, .45, z);
+  for (let k = 0; k < 1300 && nf < 9000; k++) { const u = rnd(-.5, .5), v = rnd(-.5, .5); let c;
+    if (desenho === 'losango') c = Math.abs(u) + Math.abs(v) < .3 ? 0 : (Math.abs(u) + Math.abs(v)) < .42 ? -1 : 1; else if (desenho === 'circulo') { const r = Math.hypot(u, v * d / w); c = r < .2 ? 0 : r < .27 ? -1 : 1; } else c = Math.floor((u + .5) * 6) % 2;
+    if (c < 0) continue; mxF.makeTranslation(cx + u * (w - .9), .42 + rnd(0, .12), cz + v * (d - .9)); flores.setMatrixAt(nf, mxF); flores.setColorAt(nf, cF.set(cores[c]).offsetHSL(0, 0, rnd(-.06, .06))); nf++; }
+  if (desenho !== 'listra') { const top = add(new THREE.SphereGeometry(.55, 12, 10), sebe, cx, .7, cz); top.scale.y = 1.8; }
+}
+for (const s of [-1, 1]) for (let j = 0; j < 3; j++) canteiro(s * 11, -8 + j * 9, 11, 6.5, ['losango', 'circulo', 'losango'][j], PAL[(j + (s > 0 ? 2 : 0)) % 5]);
+for (const s of [-1, 1]) canteiro(s * 25, 2, 8, 18, 'listra', PAL[s > 0 ? 3 : 1]);
+flores.count = nf; cena.add(flores);
+// cones de topiaria e vasos de pedra ao longo do eixo
+for (let k = 0; k < 7; k++) for (const s of [-1, 1]) { const z = -14 + k * 4.5; add(pedraUV(new THREE.CylinderGeometry(.5, .4, .8, 12)), pedra, s * 5.2, .5, z); const cn = add(new THREE.ConeGeometry(.65, 2.4, 14), sebe, s * 5.2, 2.1, z); }
+// chafariz central com água que sobe e espuma
+const ch = grupo(0, 0, 4);
+add(pedraUV(new THREE.CylinderGeometry(4.2, 4.5, .7, 48)), pedra, 0, .35, 0, ch);
+const aguaM = new THREE.MeshPhysicalMaterial({ color: '#3c7f8a', roughness: .04, metalness: .1, clearcoat: 1, envMapIntensity: 1.5 });
+add(new THREE.CylinderGeometry(3.85, 3.85, .1, 48), aguaM, 0, .62, 0, ch);
+add(pedraUV(new THREE.CylinderGeometry(.35, .6, 2.2, 16)), pedra, 0, 1.6, 0, ch); add(pedraUV(new THREE.CylinderGeometry(1.5, .5, .4, 24)), pedra, 0, 2.8, 0, ch);
+const jatoM = new THREE.MeshStandardMaterial({ color: '#f2fbff', transparent: true, opacity: .55, roughness: .1, emissive: '#bfe6ff', emissiveIntensity: .1 });
+const jato = add(new THREE.CylinderGeometry(.08, .25, 1, 10, 1, true), jatoM, 0, 3, 0, ch); jato.castShadow = false;
+const gotas = []; for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2, gg = add(new THREE.TorusGeometry(1, .04, 4, 16, Math.PI), jatoM, Math.cos(a) * .7, 3, Math.sin(a) * .7, ch); gg.rotation.y = -a; gg.castShadow = false; gotas.push(gg); }
+cada(t => { const h = 3.5 + Math.sin(t * 2.3) * .4; jato.scale.y = h; jato.position.y = 3 + h / 2; gotas.forEach((g, k) => { g.scale.set(.9 + Math.sin(t * 3 + k) * .05, h * .5, 1); g.position.y = 3; }); });
+
+// ================= lago com reflexo de verdade (espelho) e o chafariz alto
+const lagoF = new THREE.Shape(); lagoF.absellipse(0, 0, 13, 8, 0, Math.PI * 2);
+const espelho = new Reflector(new THREE.ShapeGeometry(lagoF, 48), { textureWidth: 512, textureHeight: 512, color: '#7a9fa4', clipBias: .003 });
+espelho.rotation.x = -Math.PI / 2; espelho.position.set(-40, .25, 4); cena.add(espelho);
+// o reflexo é calculado uma vez por quadro (sem isso ele se repetia em cada passe do pós-processamento)
+const refOrig = espelho.onBeforeRender; let refFeito = false; espelho.onBeforeRender = function (...a) { if (refFeito) return; refFeito = true; refOrig.apply(this, a); }; cada(() => { refFeito = false; });
+const borda = add(new THREE.TorusGeometry(1, .5, 8, 64), pedra, -40, .2, 4); borda.rotation.x = Math.PI / 2; borda.scale.set(13.2, 8.2, .5);
+const jt = add(new THREE.CylinderGeometry(.15, .5, 1, 12, 1, true), jatoM, -40, 4, 4); jt.castShadow = false; cada(t => { const h = 8 + Math.sin(t * 1.7) * .8; jt.scale.y = h; jt.position.y = .3 + h / 2; });
+for (let k = 0; k < 10; k++) { const a = rnd(0, 6.28), r = rnd(.2, .8); const nen = add(new THREE.CylinderGeometry(.5, .5, .04, 12), M('#3f7a3a'), -40 + Math.cos(a) * 12 * r, .3, 4 + Math.sin(a) * 7 * r); }
+// ponte de madeira japonesa? não — o lago tem só a borda de pedra e bancos
+// ================= bancos, postes antigos de ferro, gente passeando
+const banco = (x, z, ry) => { const g = grupo(x, 0, z, ry); add(new RoundedBoxGeometry(2.4, .12, .6, 2, .04), M('#7a5034', { roughness: .6 }), 0, .55, 0, g); add(new RoundedBoxGeometry(2.4, .5, .08, 2, .03), M('#7a5034', { roughness: .6 }), 0, .9, -.28, g); for (const s of [-1, 1]) add(new THREE.BoxGeometry(.1, .55, .55), M('#22262b', { metalness: .6 }), s * 1, .28, 0, g); };
+for (let k = 0; k < 6; k++) { banco(-6.2, -12 + k * 5, Math.PI / 2); banco(6.2, -12 + k * 5, -Math.PI / 2); }
+const lampA = emite(new THREE.MeshStandardMaterial({ color: '#fff6dc', emissive: '#ffd690', emissiveIntensity: .1, roughness: .2 }), .05, 5), ferroP = M('#1f2a26', { metalness: .6, roughness: .45 });
+function lampiao(x, z) { const g = grupo(x, 0, z); add(new THREE.CylinderGeometry(.08, .14, 3.6, 8), ferroP, 0, 1.8, 0, g); add(new THREE.CylinderGeometry(.22, .22, .25, 8), ferroP, 0, .12, 0, g); add(new THREE.SphereGeometry(.32, 14, 10), lampA, 0, 3.9, 0, g); add(new THREE.ConeGeometry(.36, .3, 8), ferroP, 0, 4.3, 0, g); }
+for (let k = 0; k < 6; k++) { lampiao(-3.6, -14 + k * 6); lampiao(3.6, -14 + k * 6); }
+for (let k = 0; k < 5; k++) luzRua(0, 4, -14 + k * 7, '#ffd690', 25, 14);
+luzRua(0, 3, -26, '#cfe8ff', 80, 30);   // a estufa acesa por dentro à noite
+naHora(h => { jatoM.emissiveIntensity = h === 'noite' ? .8 : .1; });
+for (let k = 0; k < 40; k++) pessoa(pick([-1.5, 0, 1.5]) + rnd(-1, 1), rnd(-15, 20));
+for (let k = 0; k < 14; k++) pessoa(rnd(-30, 30), pick([-16, 14]) + rnd(-1.5, 1.5));
+
+// ================= araucárias e mata em volta, cidade de Curitiba ao longe
+const pos = [[-30, -20], [-34, -6], [30, -24], [34, -8], [-44, 22], [46, 20], [-46, -30], [44, -34], [-52, -10], [52, -8], [-20, -56], [22, -58], [-60, 14], [60, 18], [0, -62], [-40, -48], [42, -50]];
+pos.forEach(([x, z]) => araucaria(x, z, rnd(16, 24)));
+for (let k = 0; k < 90; k++) { const a = rnd(0, 6.28), r = rnd(58, 95), x = Math.cos(a) * r, z = Math.sin(a) * r * .8 - 20; if (z > -5 && Math.abs(x) < 60) continue; araucaria(x, z, rnd(14, 24)); }
+for (let k = 0; k < 120; k++) { const a = rnd(0, 6.28), r = rnd(50, 90), x = Math.cos(a) * r, z = Math.sin(a) * r * .8 - 20; if (z > -5 && Math.abs(x) < 60) continue; arvore(x, z, rnd(7, 12), rnd() < .1 ? 'ipe' : 'copa'); }
+cidadeLonge(50, 240, 360, [0, Math.PI], 55);
+C.pronto();
+
+</script>
+</body>
+</html>
