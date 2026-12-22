@@ -40,12 +40,15 @@ html,body{height:100%;overflow:hidden;background:#bcdcf0;color:#1d2433;font:400 
 #menu,#cheia{position:fixed;right:2vw;top:3vh;border:0;border-radius:14px;background:rgba(255,255,255,.9);font:600 18px Outfit,system-ui;padding:12px 18px;color:#1d2433;opacity:0;transition:opacity .2s}
 #cheia{right:calc(2vw + 190px);width:52px;padding:12px}#cheia svg{width:24px;height:24px;fill:none;stroke:#1d2433;stroke-width:2.2;stroke-linecap:round}
 #menu:focus,#menu:hover,#cheia:focus,#cheia:hover,body.lobby #menu,body.lobby #cheia{opacity:1;outline:4px solid #2f6fd6}
-/* visita ao lugar em 3D */
-#visita{position:fixed;inset:0;z-index:30;background:#0d1420;opacity:0;transition:opacity .45s;pointer-events:none}
+/* carta do lugar: a foto do 3D caprichado, com um zoom lento */
+#visita{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;background:rgba(10,16,26,.55);opacity:0;transition:opacity .45s;pointer-events:none}
 #visita.pronta{opacity:1}#visita.sai{opacity:0}
-#visita iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
-#visita .vtit{position:absolute;right:3vw;top:4vh;display:flex;align-items:center;gap:1.2vw;background:rgba(255,255,255,.92);border-radius:1.4vw;padding:1.4vh 2vw;box-shadow:0 1vh 4vh rgba(0,0,0,.25)}
-#visita .vtit i{width:1.6vw;height:4.4vh;border-radius:.4vw}#visita .vtit b{font:800 3.4vh Outfit,system-ui;color:#1d2433}#visita .vtit span{font:500 2.4vh Outfit,system-ui;color:#4a5466}
-#visita .vcar{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font:600 3vh Outfit,system-ui}
-#visita.pronta .vcar{display:none}
+#visita figure{margin:0;width:62vw;background:#fff;border-radius:2vw;overflow:hidden;box-shadow:0 3vh 9vh rgba(0,0,0,.45);border-top:1.6vh solid var(--c);transform:translateY(4vh) scale(.96);transition:transform .5s cubic-bezier(.2,.8,.2,1)}
+#visita.pronta figure{transform:none}
+#visita .vimg{aspect-ratio:16/9;overflow:hidden;background:#cfe0ec}
+#visita img{width:100%;height:100%;object-fit:cover;display:block;transform-origin:50% 60%;animation:kenburns 15s ease-out forwards}
+@keyframes kenburns{from{transform:scale(1.02)}to{transform:scale(1.12)}}
+#visita figcaption{display:flex;align-items:center;gap:1.2vw;padding:2vh 2vw}
+#visita figcaption i{width:1.3vw;height:4.4vh;border-radius:.4vw;background:var(--c)}#visita figcaption b{font:800 4vh Outfit,system-ui;color:#1d2433}#visita figcaption span{margin-left:auto;font:600 2.8vh Outfit,system-ui;color:#4a5466}
+@media (prefers-reduced-motion:reduce){#visita img{animation:none}}
 #aviso,#relogio,#gente,#carta{z-index:40}

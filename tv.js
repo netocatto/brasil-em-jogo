@@ -2,7 +2,6 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { CASAS as C3D } from './cenas/modelos.js';
 
 const R = window.REGRAS, Sessao = window.Sessao, $ = i => document.getElementById(i);
 const esc = t => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -195,7 +194,6 @@ function andar(j, cam_) {
 }
 const rel = new THREE.Clock();
 ren.setAnimationLoop(() => {
-  if (VIS.cheia) return;                                 // a cena do lugar está na tela: o tabuleiro descansa
   const dR = Math.min(.25, rel.getDelta()), dt = Math.min(.05, dR), t = rel.elapsedTime;
   if (rolando > 0) { rolando -= dR; DADO.forEach((d, k) => { d.rotation.x += dt * (9 + k * 3); d.rotation.z += dt * (7 - k * 2); d.position.y = 2 + Math.abs(Math.sin(t * 9 + k)) * 3; }); if (rolando <= 0) { poeDados(E.P.dados[0], E.P.dados[1]); depoisDados(); } }
   if (anim) {
@@ -229,7 +227,8 @@ function visaoDe(j) {
   v.n = P.n; v.f = P.f; v.msg = P.msg; v.vez = at.nm; v.minha = at.u === j.u && !anim && rolando <= 0 ? 1 : 0; v.joga = eu ? 1 : 0; v.resta = R.resta(P); v.dados = P.dados; v.duplas = P.duplas;
   if (eu) { v.din = eu.din; v.pat = R.patrimonio(P, eu); v.fora = eu.fora ? 1 : 0; v.preso = eu.preso;
     v.props = R.CASAS.map((c, i) => P.dono[i] === j.u ? { i, nm: c[0], cor: c[1] === 'p' ? corGr(c[2]) : '#6b7280', h: P.casas[i] || 0, pode: R.podeConstruir(P, j.u, i) ? 1 : 0, custo: c[1] === 'p' ? R.GRUPOS[c[2]][2] : 0, alug: R.aluguel(P, i) } : null).filter(Boolean); }
-  if (P.f === 'compra' && P.oferta != null) { const c = R.CASAS[P.oferta]; v.oferta = { nm: c[0], preco: c[3], cor: c[1] === 'p' ? corGr(c[2]) : '#6b7280', tipo: c[1] }; }
+  if (P.f === 'compra' && P.oferta != null) { const c = R.CASAS[P.oferta]; v.oferta = { i: P.oferta, nm: c[0], preco: c[3], cor: c[1] === 'p' ? corGr(c[2]) : '#6b7280', tipo: c[1] }; }
+  v.donos = R.CASAS.map((c, i) => { const u = P.dono[i], d = u && R.j(P, u); return d ? [d.nm, d.cor, P.casas[i] || 0, R.aluguel(P, i)] : 0; });
   v.rank = P.js.map(x => ({ nm: x.nm, cor: x.cor, din: x.din, pat: R.patrimonio(P, x), fora: x.fora ? 1 : 0 }));
   if (P.fim) v.fim = P.fim;
   return v;
@@ -266,7 +265,7 @@ function acao(u, a, v) {
 }
 function depoisDados() { const P = E.P; if (P.f === 'anda' && P.ult) andar(R.atual(P), P.ult.cam); else mudou(); }
 function chegou() { const P = E.P; R.chega(P); if (P.carta) caixa(); visita(R.atual(P).pos); mudou(); }
-function comeca() { E.js = ativos(); if (E.js.length < 2) return; E.P = R.nova(E.js.map(j => ({ u: j.u, nm: j.nm, cor: j.cor })), E.min); E.et = 'jogo'; Object.values(PEAO).forEach(p => cena.remove(p.m)); for (const k in PEAO) delete PEAO[k]; E.P.js.forEach(j => { const p = peao(j); p.m.position.copy(lugar(j, 0)); }); segue = null; mudou(); }
+function comeca() { carregaFotos(); E.js = ativos(); if (E.js.length < 2) return; E.P = R.nova(E.js.map(j => ({ u: j.u, nm: j.nm, cor: j.cor })), E.min); E.et = 'jogo'; Object.values(PEAO).forEach(p => cena.remove(p.m)); for (const k in PEAO) delete PEAO[k]; E.P.js.forEach(j => { const p = peao(j); p.m.position.copy(lugar(j, 0)); }); segue = null; mudou(); }
 function menu() { if (saindo) return; saindo = true; try { sessionStorage.removeItem(CH); } catch (e) { } T.fecha().then(() => { location.href = '../'; }); }
 
 // ================================================================= robôs (para jogar sozinho ou completar a mesa)
@@ -287,17 +286,21 @@ setInterval(() => {
 }, 400);
 
 // ================================================================= visita: quando o peão para num lugar com cena 3D, a TV mostra o lugar
-const VIS = { aberta: false, cheia: false, el: null, i: -1 };
+const VIS = { aberta: false, el: null, i: -1 }, CARTAS = window.CARTAS || {};
+const foto = i => 'cartas/' + CARTAS[i] + '.webp';
+let fotosCarregadas = false;
+function carregaFotos() { if (fotosCarregadas) return; fotosCarregadas = true; Object.keys(CARTAS).forEach(i => { const im = new Image(); im.src = foto(i); }); }
 function visita(i) {
-  if (!E.vis || !C3D[i] || !C3D[i][1]) return; fechaVisita();
-  const P = E.P, h = R.reta(P) ? 'noite' : R.resta(P) < P.dur / 2 ? 'tarde' : 'dia', c = R.CASAS[i], dono = P.dono[i] && R.j(P, P.dono[i]);
-  const el = document.createElement('div'); el.id = 'visita'; el.innerHTML = '<iframe title="' + esc(c[0]) + ' em 3D" src="cenas/' + C3D[i][1] + '?tv=1&hora=' + h + '"></iframe><div class="vtit"><i style="background:' + (C3D[i][2] || '#888') + '"></i><b>' + esc(c[0]) + '</b><span>' + (dono ? 'de ' + esc(dono.nm) + ' · aluguel R$ ' + R.fmt(R.aluguel(P, i)) : c[3] ? 'à venda por R$ ' + R.fmt(c[3]) : '') + '</span></div><div class="vcar">Carregando ' + esc(c[0]) + '…</div>';
+  if (!E.vis || !CARTAS[i]) return; fechaVisita();
+  const P = E.P, c = R.CASAS[i], dono = P.dono[i] && R.j(P, P.dono[i]), cor = c[1] === 'p' ? corGr(c[2]) : '#6b7280';
+  const el = document.createElement('div'); el.id = 'visita';
+  el.innerHTML = '<figure style="--c:' + cor + '"><div class="vimg"><img alt="' + esc(c[0]) + '" src="' + foto(i) + '"></div><figcaption><i></i><b>' + esc(c[0]) + '</b><span>' + (dono ? 'de ' + esc(dono.nm) + ' · aluguel R$ ' + R.fmt(R.aluguel(P, i)) : c[3] ? 'à venda por R$ ' + R.fmt(c[3]) : '') + '</span></figcaption></figure>';
   document.body.appendChild(el); VIS.aberta = true; VIS.el = el; VIS.i = i;
-  const fr = el.querySelector('iframe');
-  fr.onload = () => { const w = fr.contentWindow, espera = () => { if (!VIS.el || VIS.el !== el) return; if (w.__cena) { try { w.__cena.ctl.autoRotateSpeed = 1.1; } catch (e) { } setTimeout(() => { if (VIS.el === el) { el.classList.add('pronta'); VIS.cheia = true; } }, 600); } else setTimeout(espera, 200); }; espera(); };
-  VIS.ate = setTimeout(fechaVisita, 25000);
+  const img = el.querySelector('img'), mostra = () => requestAnimationFrame(() => el.classList.add('pronta'));
+  if (img.complete) mostra(); else { img.onload = mostra; img.onerror = () => fechaVisita(); }
+  VIS.ate = setTimeout(fechaVisita, 15000);
 }
-function fechaVisita() { if (!VIS.el) return; clearTimeout(VIS.ate); const el = VIS.el; VIS.el = null; VIS.aberta = VIS.cheia = false; el.classList.remove('pronta'); el.classList.add('sai'); setTimeout(() => el.remove(), 500); }
+function fechaVisita() { if (!VIS.el) return; clearTimeout(VIS.ate); const el = VIS.el; VIS.el = null; VIS.aberta = false; el.classList.remove('pronta'); el.classList.add('sai'); setTimeout(() => el.remove(), 500); }
 
 // quem sumiu na vez dele: depois de 20 s a TV joga por ele (rola, não compra e passa)
 const sumiu = {};

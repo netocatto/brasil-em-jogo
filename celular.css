@@ -35,3 +35,17 @@ button:focus-visible{outline:3px solid #1d2433;outline-offset:2px}
 .modos{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.modos button{margin:0;min-height:48px;background:#fff;color:#1d2433;font-size:17px}.modos button[aria-pressed=true]{background:#1d2433;color:#fff}
 .gente{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.gente span{display:flex;align-items:center;gap:6px;background:#fff;border-radius:20px;padding:6px 12px;font-weight:600}.gente i{width:14px;height:14px;border-radius:50%}
 #rede{color:#b3132c;font-weight:600;min-height:0}
+/* cartas dos lugares */
+.fcarta{display:block;width:calc(100% + 32px);margin:-16px -16px 10px;aspect-ratio:16/9;object-fit:cover;border-radius:16px 16px 0 0}
+.oferta{overflow:hidden}
+[data-carta][role=button]{cursor:pointer;text-decoration:underline dotted 1px;text-underline-offset:3px}
+#modal{position:fixed;inset:0;z-index:50;background:rgba(15,20,30,.6);display:flex;align-items:center;justify-content:center;padding:16px}
+#modal .carta{width:100%;max-width:440px;background:#fff;border-radius:20px;overflow:hidden;border-top:12px solid var(--c);box-shadow:0 20px 50px rgba(0,0,0,.35)}
+#modal .carta img,#modal .semfoto{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:linear-gradient(135deg,var(--c),#fff)}
+#modal .cin{padding:14px 16px 16px}#modal small{color:#5b6576;text-transform:uppercase;letter-spacing:.04em;font-size:12px}#modal h2{font-size:24px;margin:2px 0 8px}
+#modal .lin{display:flex;justify-content:space-between;border-top:1px solid #edf0f4;padding:8px 0;font-size:16px}#modal .lin b{display:flex;align-items:center;gap:6px}#modal .lin i{width:14px;height:14px;border-radius:50%}
+#modal .todas{width:100%;max-width:520px;max-height:90vh;overflow:auto;background:#fff;border-radius:20px;padding:14px}
+#modal .grade{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+#modal .mini{position:relative;margin:0;padding:0;min-height:0;background:#f4f6f9;color:#1d2433;border-radius:12px;overflow:hidden;border-top:6px solid var(--c);font-size:14px;text-align:left}
+#modal .mini img,#modal .mini .semfoto{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:linear-gradient(135deg,var(--c),#fff)}
+#modal .mini b{display:block;padding:6px 8px 8px;font-weight:600}#modal .mini em{position:absolute;top:8px;right:8px;width:16px;height:16px;border-radius:50%;border:2px solid #fff}

@@ -1,0 +1,2 @@
+// fotos dos lugares em 3D (renderizadas a partir das cenas caprichadas), por número da casa
+window.CARTAS = {"1":"congonhas","3":"ibirapuera","5":"guarulhos","6":"territorio","7":"bauru-shopping","9":"parque-dom-pedro","11":"hortensias","12":"viracopos","13":"ponte-hercilio-luz","15":"vila-germanica","17":"largo-da-ordem","19":"jardim-botanico","20":"batel","21":"afonso-pena","22":"copacabana","25":"ipanema","26":"leblon","28":"santos-dumont","30":"jardins","31":"paulista"};

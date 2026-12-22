@@ -27,7 +27,7 @@
     if (v.e === 'sala') {
       h = '<h1>' + (v.adm ? 'Você comanda a partida' : 'Você entrou!') + '</h1><div class="gente">' + v.js.map(function (j) { return '<span><i style="background:' + j.cor + '"></i>' + (j.bot ? '🤖 ' : '') + esc(j.nm) + '</span>'; }).join('') + '</div><p id="rede" role="status"></p>';
       h += '<p class="rot">Cor do seu peão</p><div class="cores">' + R.CORES.map(function (c) { return '<button type="button" data-a="cor" data-v="' + c[1] + '" aria-label="' + c[0] + '" aria-pressed="' + (c[1] === v.cor) + '" style="background:' + c[1] + '"' + (v.ocup.indexOf(c[1]) >= 0 ? ' disabled' : '') + '></button>'; }).join('') + '</div>';
-      if (v.adm) h += '<p class="rot">Tempo da partida</p><div class="modos" role="group" aria-label="Tempo da partida">' + [30, 45, 60, 90].map(function (m) { return '<button data-a="min" data-v="' + m + '" aria-pressed="' + (v.min === m) + '">' + m + ' min</button>'; }).join('') + '</div><p class="rot">Robôs na mesa</p><div class="modos" style="grid-template-columns:1fr 1fr"><button data-a="bot" data-v="mais"' + (v.js.length >= 6 ? ' disabled' : '') + '>+ Robô</button><button data-a="bot" data-v="menos"' + (v.js.some(function (j) { return j.bot; }) ? '' : ' disabled') + '>− Robô</button></div><button class="leve" data-a="vis" aria-pressed="' + (v.vis ? 'true' : 'false') + '">Mostrar os lugares em 3D: ' + (v.vis ? 'sim' : 'não') + '</button><button data-a="comeca"' + (v.js.length < 2 ? ' disabled' : '') + '>' + (v.js.length < 2 ? 'Precisa de 2 jogadores (ou ponha um robô)' : 'Começar a partida') + '</button><button class="leve" data-a="menu">Voltar ao menu na TV</button>';
+      if (v.adm) h += '<p class="rot">Tempo da partida</p><div class="modos" role="group" aria-label="Tempo da partida">' + [30, 45, 60, 90].map(function (m) { return '<button data-a="min" data-v="' + m + '" aria-pressed="' + (v.min === m) + '">' + m + ' min</button>'; }).join('') + '</div><p class="rot">Robôs na mesa</p><div class="modos" style="grid-template-columns:1fr 1fr"><button data-a="bot" data-v="mais"' + (v.js.length >= 6 ? ' disabled' : '') + '>+ Robô</button><button data-a="bot" data-v="menos"' + (v.js.some(function (j) { return j.bot; }) ? '' : ' disabled') + '>− Robô</button></div><button class="leve" data-a="vis" aria-pressed="' + (v.vis ? 'true' : 'false') + '">Foto do lugar na TV: ' + (v.vis ? 'sim' : 'não') + '</button><button data-a="comeca"' + (v.js.length < 2 ? ' disabled' : '') + '>' + (v.js.length < 2 ? 'Precisa de 2 jogadores (ou ponha um robô)' : 'Começar a partida') + '</button><button class="leve" data-a="menu">Voltar ao menu na TV</button>';
       else h += '<p class="status">' + esc(v.quem) + ' começa a partida. Olhe para a TV.</p>';
       h += '<button class="leve" data-a="troca">Trocar nome</button>';
     } else if (v.e === 'fim' || v.fim) {
@@ -39,16 +39,35 @@
       if (v.fora) h += '<div class="cart"><p class="vez">Você faliu e saiu desta partida.</p></div>';
       else if (!v.minha) h += '<div class="cart"><p class="vez">Vez de ' + esc(v.vez) + '</p><p class="status">Olhe para a TV.</p></div>';
       else if (v.f === 'rolar') h += '<button class="dado" data-a="rola">' + (v.preso ? 'Tentar sair da Delegacia' : v.duplas ? 'Jogar de novo (dupla!)' : 'Jogar os dados') + '</button>';
-      else if (v.f === 'compra' && v.oferta) h += '<div class="cart oferta" style="--c:' + v.oferta.cor + '"><h2>' + esc(v.oferta.nm) + '</h2><p>' + rs(v.oferta.preco) + '</p><button data-a="compra" data-v="sim">Comprar</button><button class="nao" data-a="compra" data-v="nao">Não comprar</button></div>';
+      else if (v.f === 'compra' && v.oferta) h += '<div class="cart oferta" style="--c:' + v.oferta.cor + '">' + (window.CARTAS && window.CARTAS[v.oferta.i] ? '<img class="fcarta" alt="" src="cartas/' + window.CARTAS[v.oferta.i] + '.webp">' : '') + '<h2>' + esc(v.oferta.nm) + '</h2><p>' + rs(v.oferta.preco) + '</p><button data-a="compra" data-v="sim">Comprar</button><button class="nao" data-a="compra" data-v="nao">Não comprar</button></div>';
       else if (v.f === 'fim') h += '<button data-a="passa">' + (v.duplas ? 'Jogar de novo' : 'Passar a vez') + '</button>';
       else h += '<div class="cart"><p class="vez">Andando…</p></div>';
-      if (v.props && v.props.length) h += '<p class="rot">Seus lugares</p><div class="cart"><ul class="lista">' + v.props.map(function (p) { return '<li><em style="background:' + p.cor + '"></em><span>' + esc(p.nm) + '<small>' + (p.h === 5 ? 'hotel' : p.h ? p.h + (p.h > 1 ? ' casas' : ' casa') : 'sem construção') + ' · aluguel ' + rs(p.alug) + '</small></span>' + (p.pode && v.minha && (v.f === 'rolar' || v.f === 'fim') ? '<button data-a="constroi" data-v="' + p.i + '">Construir ' + rs(p.custo) + '</button>' : '') + '</li>'; }).join('') + '</ul></div>';
+      if (v.props && v.props.length) h += '<p class="rot">Seus lugares</p><div class="cart"><ul class="lista">' + v.props.map(function (p) { return '<li><em style="background:' + p.cor + '"></em><span data-carta="' + p.i + '" role="button" tabindex="0">' + esc(p.nm) + '<small>' + (p.h === 5 ? 'hotel' : p.h ? p.h + (p.h > 1 ? ' casas' : ' casa') : 'sem construção') + ' · aluguel ' + rs(p.alug) + '</small></span>' + (p.pode && v.minha && (v.f === 'rolar' || v.f === 'fim') ? '<button data-a="constroi" data-v="' + p.i + '">Construir ' + rs(p.custo) + '</button>' : '') + '</li>'; }).join('') + '</ul></div>';
       else h += '<p class="status">Você ainda não tem lugares. Compre quando parar num que esteja à venda.</p>';
-      if (v.adm) h += '<button class="leve" data-a="vis">Lugares em 3D: ' + (v.vis ? 'ligado' : 'desligado') + '</button><button class="leve" data-a="encerra">Encerrar a partida agora</button>';
+      h += '<button class="leve" data-cartas="1">Ver as cartas do tabuleiro</button>';
+      if (v.adm) h += '<button class="leve" data-a="vis">Foto do lugar na TV: ' + (v.vis ? 'ligada' : 'desligada') + '</button><button class="leve" data-a="encerra">Encerrar a partida agora</button>';
     }
     if (h !== tela) { var y = scrollY; tela = h; app.innerHTML = h; scrollTo(0, y); }
   }
+  // cartas: a foto do lugar em 3D, preço, dono e aluguel
+  function fecha() { var m = document.getElementById('modal'); if (m) m.remove(); }
+  function abreCarta(i) {
+    fecha(); var c = R.CASAS[i], d = v && v.donos && v.donos[i], cor = c[1] === 'p' ? R.GRUPOS[c[2]][1] : '#6b7280', f = window.CARTAS && window.CARTAS[i];
+    var m = document.createElement('div'); m.id = 'modal'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-label', c[0]);
+    m.innerHTML = '<div class="carta" style="--c:' + cor + '">' + (f ? '<img alt="' + esc(c[0]) + ' em 3D" src="cartas/' + f + '.webp">' : '<div class="semfoto"></div>') + '<div class="cin"><small>' + (c[1] === 'p' ? esc(R.GRUPOS[c[2]][0]) : c[1] === 'a' ? 'Aeroporto' : 'Casa especial') + '</small><h2>' + esc(c[0]) + '</h2>' + (c[3] ? '<p class="lin"><span>Preço</span><b>' + rs(c[3]) + '</b></p>' : '') + (c[1] === 'p' ? '<p class="lin"><span>Casa / hotel</span><b>' + rs(R.GRUPOS[c[2]][2]) + '</b></p>' : '') + '<p class="lin"><span>Dono</span><b>' + (d ? '<i style="background:' + d[1] + '"></i>' + esc(d[0]) : 'à venda') + '</b></p>' + (d ? '<p class="lin"><span>Aluguel agora</span><b>' + rs(d[3]) + '</b></p>' + (d[2] ? '<p class="lin"><span>Construções</span><b>' + (d[2] === 5 ? 'hotel' : d[2] + (d[2] > 1 ? ' casas' : ' casa')) + '</b></p>' : '') : '') + '<button data-fecha="1">Fechar</button></div></div>';
+    document.body.appendChild(m); m.querySelector('[data-fecha]').focus();
+    m.addEventListener('click', function (e) { if (e.target === m || e.target.closest('[data-fecha]')) fecha(); });
+  }
+  function abreTodas() {
+    fecha(); var m = document.createElement('div'); m.id = 'modal'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-label', 'Cartas do tabuleiro');
+    m.innerHTML = '<div class="todas"><h2>Cartas do tabuleiro</h2><div class="grade">' + R.CASAS.map(function (c, i) { if (!c[3] || c[1] === 'i') return ''; var d = v && v.donos && v.donos[i], f = window.CARTAS && window.CARTAS[i], cor = c[1] === 'p' ? R.GRUPOS[c[2]][1] : '#6b7280'; return '<button class="mini" data-carta="' + i + '" style="--c:' + cor + '">' + (f ? '<img alt="" loading="lazy" src="cartas/' + f + '.webp">' : '<span class="semfoto"></span>') + '<b>' + esc(c[0]) + '</b>' + (d ? '<em style="background:' + d[1] + '"></em>' : '') + '</button>'; }).join('') + '</div><button data-fecha="1">Fechar</button></div>';
+    document.body.appendChild(m);
+    m.addEventListener('click', function (e) { var k = e.target.closest('[data-carta]'); if (k) return abreCarta(+k.dataset.carta); if (e.target === m || e.target.closest('[data-fecha]')) fecha(); });
+  }
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') fecha(); });
   app.addEventListener('click', function (e) {
+    var k = e.target.closest('[data-carta]'); if (k) return abreCarta(+k.dataset.carta);
+    if (e.target.closest('[data-cartas]')) return abreTodas();
     var a = e.target.closest('[data-a]'); if (!a || a.disabled) return; var t = a.dataset.a;
     if (t === 'troca') { troca = true; return entrada(); } if (t === 'encerra' && !confirm('Encerrar a partida agora? Ganha quem tiver mais patrimônio.')) return;
     if (t === 'rola' || t === 'compra' || t === 'passa' || t === 'constroi') a.disabled = true;
