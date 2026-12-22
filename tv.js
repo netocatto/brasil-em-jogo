@@ -164,15 +164,36 @@ function marcaDono() {
 }
 
 // ---------- peões
-const PEAO = {}, perfil = [[0, 0], [1.25, 0], [1.25, .25], [1.05, .45], [.6, .7], [.42, 1.6], [.55, 2.1], [.3, 2.35], [.62, 2.75], [.66, 3.2], [.45, 3.7], [0, 3.85]].map(p => new THREE.Vector2(p[0] * .8, p[1] * .8));
+// ---------- pinos: peça clássica de plástico brilhante, anel branco na base, sombra macia, nome em cima e destaque de quem joga
+if (!CanvasRenderingContext2D.prototype.roundRect) CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h) { this.rect(x, y, w, h); };
+const PEAO = {};
+const perfilPino = [[0, 0], [1.5, 0], [1.55, .1], [1.55, .38], [1.42, .55], [1.0, .72], [.72, .95], [.62, 1.3], [.58, 2.1], [.66, 2.55], [1.02, 2.72], [1.06, 2.86], [.7, 3.0], [.5, 3.12], [.78, 3.42], [.98, 3.85], [1.02, 4.25], [.92, 4.68], [.66, 5.0], [.34, 5.17], [0, 5.22]].map(p => new THREE.Vector2(p[0] * .82, p[1] * .9));
+const geoPino = new THREE.LatheGeometry(new THREE.SplineCurve(perfilPino).getPoints(80), 72);
+const sombraT = tex(128, 128, (g, w, h) => { const r = g.createRadialGradient(w / 2, h / 2, 4, w / 2, h / 2, w / 2); r.addColorStop(0, 'rgba(0,0,0,.55)'); r.addColorStop(.6, 'rgba(0,0,0,.22)'); r.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = r; g.fillRect(0, 0, w, h); });
+function rotulo(nm, cor) { const t = tex(512, 140, (g, w, h) => { g.clearRect(0, 0, w, h); g.font = '800 64px Outfit, system-ui, sans-serif'; const tw = Math.min(w - 40, g.measureText(nm).width + 70), x = (w - tw) / 2; g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.roundRect(x + 4, 22, tw, 96, 48); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.roundRect(x, 16, tw, 96, 48); g.fill(); g.lineWidth = 10; g.strokeStyle = cor; g.stroke(); g.fillStyle = '#1d2433'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(nm, w / 2, 66, tw - 40); });
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthWrite: false, transparent: true })); sp.scale.set(8.4, 2.3, 1); sp.renderOrder = 10; return sp; }
 function peao(j) {
-  let p = PEAO[j.u]; if (p) { if (p.cor !== j.cor) p.m.material.color.set(j.cor); p.cor = j.cor; return p; }
-  const m = add(new THREE.LatheGeometry(perfil, 32), new THREE.MeshPhysicalMaterial({ color: j.cor, roughness: .25, clearcoat: 1 }), 0, .8, 0);
-  p = PEAO[j.u] = { m, cor: j.cor, casa: -1, hop: null }; return p;
+  let p = PEAO[j.u]; if (p) { if (p.cor !== j.cor || p.nm !== j.nm) { p.corpo.material.color.set(j.cor); p.g.remove(p.nome); p.nome = rotulo(j.nm, j.cor); p.nome.position.y = 7.4; p.g.add(p.nome); p.anel.material.color.set(j.cor); p.cor = j.cor; p.nm = j.nm; } return p; }
+  const g = new THREE.Group(); g.position.y = .8; cena.add(g);
+  const corpo = new THREE.Mesh(geoPino, new THREE.MeshPhysicalMaterial({ color: j.cor, roughness: .3, metalness: 0, clearcoat: 1, clearcoatRoughness: .06, envMapIntensity: .6 }));
+  corpo.castShadow = true; corpo.receiveShadow = true; g.add(corpo);
+  const aro = new THREE.Mesh(new THREE.TorusGeometry(1.27, .1, 10, 48), new THREE.MeshPhysicalMaterial({ color: '#ffffff', roughness: .25, clearcoat: 1 })); aro.rotation.x = Math.PI / 2; aro.position.y = .32; g.add(aro);
+  const sombra = new THREE.Mesh(new THREE.PlaneGeometry(5, 5), new THREE.MeshBasicMaterial({ map: sombraT, transparent: true, depthWrite: false })); sombra.rotation.x = -Math.PI / 2; sombra.position.y = .03; g.add(sombra);
+  const anel = new THREE.Mesh(new THREE.RingGeometry(1.75, 2.15, 48), new THREE.MeshBasicMaterial({ color: j.cor, transparent: true, opacity: 0, depthWrite: false, toneMapped: false })); anel.rotation.x = -Math.PI / 2; anel.position.y = .06; g.add(anel);
+  const nome = rotulo(j.nm, j.cor); nome.position.y = 7.4; g.add(nome);
+  const seta = new THREE.Mesh(new THREE.ConeGeometry(.55, 1.1, 24), new THREE.MeshPhysicalMaterial({ color: '#ffd54a', emissive: '#ffb300', emissiveIntensity: .5, clearcoat: 1 })); seta.rotation.x = Math.PI; seta.position.y = 9.4; seta.visible = false; g.add(seta);
+  p = PEAO[j.u] = { m: g, g, corpo, anel, nome, seta, sombra, cor: j.cor, nm: j.nm, casa: -1 }; return p;
 }
-function lugar(j, i) {                                    // vários peões na mesma casa ficam lado a lado, na parte da frente
+function lugar(j, i) {                                    // vários pinos na mesma casa ficam em roda, sem se encostar
   const P = E.P, junto = P.js.filter(x => !x.fora && x.pos === i), k = junto.indexOf(j), n = junto.length, b = pos(i), a = giro(i);
-  const off = new THREE.Vector3((k - (n - 1) / 2) * 2.2, 0, 2.4).applyAxisAngle(new THREE.Vector3(0, 1, 0), a); return b.add(off);
+  const loc = n <= 1 ? new THREE.Vector3(0, 0, 1.2) : new THREE.Vector3(Math.cos(k / n * Math.PI * 2 + .6) * 2.5, 0, 1 + Math.sin(k / n * Math.PI * 2 + .6) * 2.1);
+  return b.add(loc.applyAxisAngle(new THREE.Vector3(0, 1, 0), a)).setY(.8);
+}
+// quem joga: anel pulsando, seta dourada quicando e o pino girando devagar
+function animaPinos(t) {
+  const P = E.P; if (!P) return; const at = E.et === 'jogo' ? R.atual(P) : null;
+  P.js.forEach(j => { const p = PEAO[j.u]; if (!p) return; const vez = at && at.u === j.u && !P.fim; p.anel.material.opacity = vez ? .55 + Math.sin(t * 4) * .35 : 0; p.seta.visible = vez; p.seta.position.y = 9.4 + Math.abs(Math.sin(t * 3)) * .9; p.seta.rotation.y = t * 2;
+    if (!anim || anim.j.u !== j.u) p.corpo.rotation.y = vez ? t * .8 : 0; p.nome.scale.set(vez ? 9.6 : 7.4, vez ? 2.65 : 2.05, 1); p.nome.material.opacity = vez ? 1 : .85; });
 }
 
 // ---------- dados
@@ -188,7 +209,7 @@ poeDados(1, 1);
 const visao = { alvo: new THREE.Vector3(0, 0, 4), olho: new THREE.Vector3(0, 92, 88) }, olhoV = new THREE.Vector3(0, 92, 88), alvoV = new THREE.Vector3(0, 0, 4);
 cam.position.copy(olhoV); cam.lookAt(alvoV);
 let anim = null, segue = null;                            // anim = peão andando; segue = câmera perto de uma casa
-function olhaCasa(i) { const b = pos(i), out = new THREE.Vector3(0, 0, 1).applyAxisAngle(new THREE.Vector3(0, 1, 0), giro(i)); segue = { alvo: b.clone().add(new THREE.Vector3(-out.x * 10, 0, -out.z * 10)), olho: b.clone().add(new THREE.Vector3(out.x * 40 + out.z * 12, 46, out.z * 40 - out.x * 12)) }; }
+function olhaCasa(i) { const b = pos(i), out = new THREE.Vector3(0, 0, 1).applyAxisAngle(new THREE.Vector3(0, 1, 0), giro(i)); segue = { alvo: b.clone().add(new THREE.Vector3(out.x * 1.5, 3, out.z * 1.5)), olho: b.clone().add(new THREE.Vector3(out.x * 30 + out.z * 9, 30, out.z * 30 - out.x * 9)) }; }
 function andar(j, cam_) {
   const p = peao(j); anim = { j, cam: cam_, k: 0, t: 0, de: p.m.position.clone() };
 }
@@ -198,11 +219,11 @@ ren.setAnimationLoop(() => {
   if (rolando > 0) { rolando -= dR; DADO.forEach((d, k) => { d.rotation.x += dt * (9 + k * 3); d.rotation.z += dt * (7 - k * 2); d.position.y = 2 + Math.abs(Math.sin(t * 9 + k)) * 3; }); if (rolando <= 0) { poeDados(E.P.dados[0], E.P.dados[1]); depoisDados(); } }
   if (anim) {
     const a = anim, p = peao(a.j), alvo = pos(a.cam[a.k]).add(new THREE.Vector3(0, 0, 0)); a.t += dR / .3;
-    const f = Math.min(1, a.t); p.m.position.lerpVectors(a.de, alvo, f); p.m.position.y = .8 + Math.sin(f * Math.PI) * 2.2;
+    const f = Math.min(1, a.t); alvo.copy(lugar(a.j, a.cam[a.k])); p.m.position.lerpVectors(a.de, alvo, f); p.m.position.y = .8 + Math.sin(f * Math.PI) * 3; p.corpo.rotation.y = f * Math.PI * 2;
     olhaCasa(a.cam[a.k]);
     if (f >= 1) { tique(); a.k++; a.t = 0; a.de = alvo.clone(); if (a.k >= a.cam.length) { anim = null; chegou(); } }
   }
-  CASA.forEach(g => g.children.forEach(m => { if (m.userData.gira) m.rotation.y = t; }));
+  CASA.forEach(g => g.children.forEach(m => { if (m.userData.gira) m.rotation.y = t; })); animaPinos(t);
   const ideal = segue || visao; olhoV.lerp(ideal.olho, .07); alvoV.lerp(ideal.alvo, .09); cam.position.copy(olhoV); cam.lookAt(alvoV);
   ren.render(cena, cam);
 });
